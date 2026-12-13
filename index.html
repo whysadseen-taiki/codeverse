@@ -1,0 +1,245 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CodeVerse</title>
+<style>
+:root{--bg:#0B0F19;--bg2:#111827;--p:#8B5CF6;--b:#3B82F6;--c:#06B6D4;--t:#F9FAFB}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,sans-serif;line-height:1.5}a{color:var(--c);cursor:pointer}
+nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 18px;background:var(--bg2);border-bottom:1px solid #1f2937;position:sticky;top:0;z-index:5}
+.logo{font-weight:800;background:linear-gradient(90deg,var(--p),var(--c));-webkit-background-clip:text;color:transparent;font-size:1.2rem}.sp{flex:1}
+.wrap{max-width:960px;margin:0 auto;padding:16px}.card{background:var(--bg2);border:1px solid #1f2937;border-radius:14px;padding:18px;margin:12px 0;transition:.2s}.card:hover{border-color:var(--p);box-shadow:0 0 18px #8B5CF633}
+.btn{background:linear-gradient(90deg,var(--p),var(--b));color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:1rem;cursor:pointer}.btn:hover{filter:brightness(1.15)}.btn:disabled{opacity:.5}.btn.alt{background:#1f2937}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.stat{font-size:1.6rem;font-weight:800;color:var(--c)}
+.bar{height:10px;background:#1f2937;border-radius:9px;overflow:hidden}.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--c));transition:width .4s}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px;background:var(--bg);color:var(--t);border:1px solid #374151;border-radius:10px;cursor:pointer;font-size:1rem}.opt:hover{border-color:var(--c)}.opt.ok{border-color:#10b981;background:#064e3b}.opt.bad{border-color:#ef4444;background:#450a0a}
+textarea,select,input{background:var(--bg);color:var(--t);border:1px solid #374151;border-radius:8px;padding:8px;width:100%;font-family:monospace;margin:4px 0}
+pre{background:#000;padding:12px;border-radius:10px;overflow:auto;white-space:pre-wrap}#ed{height:50vh;border:1px solid #1f2937;border-radius:10px}iframe{width:100%;height:28vh;background:#fff;border:0;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{width:auto}
+</style></head><body>
+<nav id="nav" hidden><span class="logo">&lt;/&gt; CodeVerse</span><a href="#dashboard">Dashboard</a><a href="#lesson">Lessons</a><a href="#career">Career</a><a href="#practice">Practice</a><a href="#playground">Playground</a><a href="#projects">Projects</a><a href="#profile">Profile</a><a href="#settings">Settings</a><span class="sp"></span><span id="hb"></span><a id="lo">Logout</a></nav>
+<div class="wrap" id="main">Loading…</div>
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
+<script type="module">
+const $ = s => document.querySelector(s), M = $('#main');
+const C = JSON.parse(localStorage.cv_cfg || '{}'), saveC = () => localStorage.cv_cfg = JSON.stringify(C);
+/* OWNER SETUP: fill these in once, then users only sign in with Google. Anything here is visible to site visitors, so only use free-tier keys. */
+const CFG = {
+  fb: null,                          // paste your Firebase config object, e.g. {apiKey:"...",authDomain:"...",projectId:"...",appId:"..."}
+  gk: '',                            // free Gemini key (restrict it to your website in Google Cloud)
+  gm: 'gemini-2.5-flash',            // Gemini model name
+  j0url: 'https://ce.judge0.com',    // public Judge0 server (no key needed); or your RapidAPI URL
+  j0key: '',                         // only if your Judge0 server needs a key
+  proxy: ''                          // your Cloudflare Worker URL (hides your keys); when set, gk/j0 above are not used
+};
+if (CFG.fb) C.fb = CFG.fb;
+if (CFG.j0url) { C.j0url = CFG.j0url; C.j0key = CFG.j0key; }
+if (CFG.gk) { C.gk = CFG.gk; C.gm = CFG.gm; C.prov = 'gemini'; }
+if (CFG.proxy) C.proxy = CFG.proxy;
+const LOCKED = !!(CFG.fb && (CFG.gk || CFG.proxy));   // when true, the Settings page is blocked for everyone
+if (LOCKED) document.querySelector('a[href="#settings"]')?.remove();
+const MAX = 15, REGEN = 60000;
+const def = () => ({ hearts: 15, heartsAt: Date.now(), xp: 0, streak: 0, lastDay: '', done: {}, career: '', name: 'Dev' });
+let S = JSON.parse(localStorage.cv_state || 'null') || def(), user = null, FB = null, qTimer, hTimer;
+
+/* ---------- hearts (persistent regen from timestamps) ---------- */
+function regen() {
+  if (S.hearts >= MAX) { S.hearts = MAX; S.heartsAt = Date.now(); return; }
+  const n = Math.floor((Date.now() - S.heartsAt) / REGEN);
+  if (n > 0) { S.hearts = Math.min(MAX, S.hearts + n); S.heartsAt += n * REGEN; }
+}
+function lose() { regen(); if (S.hearts === MAX) S.heartsAt = Date.now(); S.hearts = Math.max(0, S.hearts - 1); }
+async function save() {
+  localStorage.cv_state = JSON.stringify(S);
+  if (user) try { await FB.setDoc(FB.doc(FB.db, 'users', user.uid), S); } catch (e) { console.error(e); }
+}
+setInterval(() => { regen(); $('#hb').textContent = '❤ ' + S.hearts + '/15'; }, 1000);
+
+/* ---------- lessons (each lesson must have exactly 10 questions) ---------- */
+const q = (t, o, a) => ({ t, o, a });
+const LESSONS = [{ id: 'js-variables', title: 'JavaScript Variables', xp: 100,
+  body: `<p>Variables store values. Use <code>let</code> for values that change and <code>const</code> for values that don't.</p><pre>let score = 10;\nconst name = "Ada";\nscore = score + 5;\nconsole.log(name, score);</pre><p>Types: string, number, boolean, null, undefined, object. Check with <code>typeof</code>.</p>`,
+  qs: [q('Which keyword declares a constant?', ['let', 'const', 'var', 'def'], 1), q('Which can be reassigned?', ['const x=1', 'let x=1', 'Both', 'Neither'], 1),
+    q('typeof "hi" returns?', ['text', 'string', 'char', 'str'], 1), q('typeof 42 returns?', ['int', 'float', 'number', 'numeric'], 2),
+    q('Which prints to the console?', ['print()', 'echo()', 'console.log()', 'log.print()'], 2), q('"5" + 2 is?', ['7', '"52"', 'NaN', 'Error'], 1),
+    q('Value of an unassigned let variable?', ['null', '0', 'undefined', 'NaN'], 2), q('Valid variable name?', ['2cool', 'my-var', 'my_var', 'let'], 2),
+    { code: 1, t: 'Print the sum of 2 and 3 with console.log.', exp: '5' }, { code: 1, t: 'Declare const name = "CodeVerse" and print it.', exp: 'CodeVerse' }] }];
+
+LESSONS.push({ id: 'html-basics', title: 'HTML Basics', xp: 100,
+  body: '<p>HTML structures web pages with tags.</p><pre>&lt;!DOCTYPE html&gt;\n&lt;html&gt;&lt;head&gt;&lt;title&gt;Hi&lt;/title&gt;&lt;/head&gt;\n&lt;body&gt;&lt;h1&gt;Hello&lt;/h1&gt;&lt;p&gt;Text&lt;/p&gt;&lt;a href="#"&gt;Link&lt;/a&gt;&lt;/body&gt;&lt;/html&gt;</pre>',
+  qs: [q('Which tag creates a link?', ['<link>', '<a>', '<href>', '<url>'], 1), q('Largest heading?', ['<h6>', '<head>', '<h1>', '<header>'], 2), q('Attribute for image source?', ['href', 'src', 'alt', 'link'], 1),
+    q('Unordered list tag?', ['<ol>', '<ul>', '<li>', '<list>'], 1), q('Paragraph tag?', ['<p>', '<para>', '<pg>', '<text>'], 0), q('Which holds page metadata?', ['<body>', '<head>', '<footer>', '<main>'], 1),
+    q('Line break tag?', ['<br>', '<lb>', '<break>', '<nl>'], 0), q('HTML5 doctype?', ['<!DOCTYPE html>', '<html5>', '<!HTML>', '<doctype 5>'], 0),
+    q('The alt attribute is for?', ['Image description', 'Alignment', 'Animation', 'Alert'], 0), q('Which makes a button?', ['<btn>', '<button>', '<press>', '<input-btn>'], 1)] });
+LESSONS.push({ id: 'python-basics', title: 'Python Basics', xp: 100,
+  body: '<p>Python is readable and powerful.</p><pre>name = "Ada"\nfor i in range(3):\n    print(name, i)\n\ndef add(a, b):\n    return a + b</pre>',
+  qs: [q('Print in Python?', ['echo', 'print()', 'console.log', 'printf'], 1), q('Comment symbol?', ['//', '#', '--', '/*'], 1), q('type(3.5) is?', ['int', 'float', 'double', 'num'], 1), q('len("abc") is?', ['2', '3', '4', 'Error'], 1),
+    q('List literal?', ['(1,2)', '[1,2]', '{1,2}', '<1,2>'], 1), q('Loop over a range?', ['foreach', 'for i in range(3)', 'loop 3', 'for(i=0;i<3)'], 1), q('3 ** 2 equals?', ['6', '9', '5', '32'], 1), q('Defines a function?', ['function f()', 'def f():', 'fn f()', 'func f'], 1),
+    { code: 1, lang: 71, t: 'Print the sum of 4 and 6.', exp: '10' }, { code: 1, lang: 71, t: 'Print the word python in uppercase (use .upper()).', exp: 'PYTHON' }] });
+
+/* ---------- achievements, careers, practice, projects ---------- */
+const ACH = [['First Steps', 'Complete a lesson', s => Object.keys(s.done).length >= 1], ['Scholar', 'Complete 3 lessons', s => Object.keys(s.done).length >= 3], ['XP 100', 'Earn 100 XP', s => s.xp >= 100], ['XP 500', 'Earn 500 XP', s => s.xp >= 500],
+  ['On Fire', '3-day streak', s => s.streak >= 3], ['Builder', 'Finish a project', s => Object.keys(s.projects || {}).length >= 1], ['Problem Solver', 'Solve 3 challenges', s => Object.keys(s.practice || {}).length >= 3]];
+const CAREERS = { 'Web Developer': ['html-basics', 'js-variables'], 'Backend Developer': ['python-basics', 'js-variables'], 'Data Engineer': ['python-basics'], 'Mobile Developer': ['js-variables'] };
+const PRACTICE = [{ id: 'p1', t: 'Print the numbers 1 to 5, one per line.', exp: '1\n2\n3\n4\n5' }, { id: 'p2', t: 'Read a number from stdin and print its double.', stdin: '21', exp: '42' }, { id: 'p3', t: 'Print the reverse of "codeverse".', exp: 'esrevedoc' }];
+const PROJECTS = [['todo', 'Todo App', 'Build a todo list with add, delete, and saving in localStorage.'], ['weather', 'Weather Dashboard', 'Fetch a public weather API and show a 5-day forecast.'], ['quizapp', 'Quiz Game', 'Make a timed multiple-choice quiz with scoring.']];
+
+/* ---------- real code execution (Judge0) ---------- */
+const LANGS = { JavaScript: 63, Python: 71, Java: 62, C: 50, 'C++': 54, 'C#': 51, PHP: 68, SQL: 82, Kotlin: 78, Swift: 83, Go: 60, Rust: 73, Ruby: 72, Dart: 90 };
+async function run(id, code, stdin = '') {
+  const h = { 'Content-Type': 'application/json' }; let url;
+  if (C.proxy) { url = C.proxy + '/run'; h.Authorization = 'Bearer ' + await user.getIdToken(); }
+  else {
+    if (!C.j0url) return { ok: false, out: 'Set your Judge0 URL/key in Settings first.' };
+    url = C.j0url + '/submissions?base64_encoded=false&wait=true';
+    if (C.j0key) { h['X-RapidAPI-Key'] = C.j0key; h['X-RapidAPI-Host'] = C.j0host || new URL(C.j0url).host; }
+  }
+  try {
+    const d = await (await fetch(url, { method: 'POST', headers: h, body: JSON.stringify({ language_id: id, source_code: code, stdin }) })).json();
+    if (d.error) return { ok: false, out: d.error };
+    return { ok: d.status?.id === 3, stdout: (d.stdout || '').trim(), out: [d.stdout, d.stderr, d.compile_output, d.message].filter(Boolean).join('\n') || d.status?.description || JSON.stringify(d) };
+  } catch (e) { return { ok: false, out: 'Execution error: ' + e.message }; }
+}
+
+/* ---------- firebase (config pasted in Settings) ---------- */
+async function initFB() {
+  if (!C.fb) return;
+  const v = '10.12.0', g = 'https://www.gstatic.com/firebasejs/' + v;
+  const [a, au, f] = await Promise.all([import(g + '/firebase-app.js'), import(g + '/firebase-auth.js'), import(g + '/firebase-firestore.js')]);
+  const app = a.initializeApp(C.fb); FB = { ...au, ...f, auth: au.getAuth(app), db: f.getFirestore(app) };
+  await new Promise(res => FB.onAuthStateChanged(FB.auth, async u => {
+    user = u;
+    if (u) { const d = (await FB.getDoc(FB.doc(FB.db, 'users', u.uid))).data(); S = d || S; S.name = u.displayName || 'Dev'; touchStreak(); await save(); }
+    res(); if (!u) route(); }));
+}
+function touchStreak() {
+  const t = new Date().toISOString().slice(0, 10); if (S.lastDay === t) return;
+  S.streak = S.lastDay === new Date(Date.now() - 864e5).toISOString().slice(0, 10) ? S.streak + 1 : 1; S.lastDay = t;
+}
+$('#lo').onclick = async () => { if (FB) await FB.signOut(FB.auth); user = null; route(); };
+
+/* ---------- views ---------- */
+const V = {};
+V.login = () => {
+  M.innerHTML = `<div class="card" style="max-width:420px;margin:10vh auto;text-align:center"><h1 class="logo">&lt;/&gt; CodeVerse</h1><p>Learn to code. Sign in or register with Google.</p>
+  ${C.fb ? '<button class="btn" id="g">Continue with Google</button>' : '<p>First, add your Firebase config.</p><a href="#settings">Open Settings</a>'}<p id="e" style="color:#f87171"></p></div>`;
+  if (C.fb) $('#g').onclick = async () => { try { await FB.signInWithPopup(FB.auth, new FB.GoogleAuthProvider()); location.hash = 'dashboard'; route(); } catch (x) { $('#e').textContent = x.message; } };
+};
+V.dashboard = async () => {
+  regen(); const n = Object.keys(S.done).length;
+  M.innerHTML = `<div class="grid"><div class="card">❤ Hearts<div class="stat" id="h"></div><small id="nx"></small></div><div class="card">⭐ XP<div class="stat">${S.xp}</div></div><div class="card">🔥 Streak<div class="stat">${S.streak} days</div></div></div>
+  <div class="card"><b>Career path</b><select id="car">${['', 'Web Developer', 'Backend Developer', 'Data Engineer', 'Mobile Developer'].map(c => `<option ${c === S.career ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+  <div class="card"><b>Progress</b><div class="bar"><i style="width:${n / LESSONS.length * 100}%"></i></div><p>${n}/${LESSONS.length} lessons complete</p><a class="btn" href="#lesson">Continue learning</a></div>
+  <div class="card"><b>🏆 Leaderboard</b><ol id="lb">${user ? 'Loading…' : '<li>Sign in to see it</li>'}</ol></div>`;
+  $('#car').onchange = e => { S.career = e.target.value; save(); };
+  const tick = () => { if (!$('#h')) return clearInterval(hTimer); regen(); $('#h').textContent = S.hearts + '/15'; $('#nx').textContent = S.hearts < 15 ? 'Next heart in ' + Math.ceil((REGEN - (Date.now() - S.heartsAt)) / 1000) + 's' : 'Full'; };
+  tick(); clearInterval(hTimer); hTimer = setInterval(tick, 1000);
+  if (user) try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'users'), FB.orderBy('xp', 'desc'), FB.limit(10))); $('#lb').innerHTML = r.docs.map(d => `<li>${d.data().name} — ${d.data().xp} XP</li>`).join(''); } catch (e) { $('#lb').textContent = 'Leaderboard unavailable'; }
+};
+V.lesson = id => {
+  if (!id) { M.innerHTML = '<h2>Lessons</h2>' + LESSONS.map(l => `<div class="card"><b>${l.title}</b> ${S.done[l.id] ? '✅' : ''}<br><a class="btn" href="#lesson/${l.id}">Open</a></div>`).join(''); return; }
+  const L = LESSONS.find(l => l.id === id) || LESSONS[0]; let i = 0, right = 0, left = 60;
+  M.innerHTML = `<div class="card"><h2>${L.title}</h2>${L.body}<button class="btn" id="go">Start quiz (10 questions)</button></div>`;
+  $('#go').onclick = ask;
+  function ask() {
+    clearInterval(qTimer); regen();
+    if (S.hearts <= 0) return M.innerHTML = '<div class="card">No hearts left 💔 One regenerates every 60 seconds.</div>';
+    if (i >= 10) return finish();
+    const Q = L.qs[i]; left = 60;
+    M.innerHTML = `<div class="card"><div class="bar"><i style="width:${i * 10}%"></i></div><p>Question ${i + 1}/10 · ⏱ <b id="tm">60</b>s</p><h3>${Q.t}</h3><div id="ans"></div><pre id="out" hidden></pre></div>`;
+    if (Q.code) {
+      $('#ans').innerHTML = '<textarea id="src" rows="6"></textarea><button class="btn" id="sub">Run &amp; check</button>';
+      $('#sub').onclick = async () => { clearInterval(qTimer); const o = $('#out'); o.hidden = false; o.textContent = 'Running…'; const r = await run(Q.lang || 63, $('#src').value); o.textContent = r.out; settle(r.ok && r.stdout === Q.exp); };
+    } else Q.o.forEach((t, k) => { const b = document.createElement('button'); b.className = 'opt'; b.textContent = t; b.onclick = () => { clearInterval(qTimer); b.classList.add(k === Q.a ? 'ok' : 'bad'); settle(k === Q.a); }; $('#ans').appendChild(b); });
+    qTimer = setInterval(() => { $('#tm').textContent = --left; if (left <= 0) { clearInterval(qTimer); settle(false); } }, 1000);
+  }
+  async function settle(ok) { if (ok) { right++; S.xp += 10; } else lose(); await save(); M.querySelectorAll('button').forEach(b => b.disabled = true); setTimeout(() => { i++; ask(); }, 900); }
+  async function finish() { const pass = right >= 7; if (pass && !S.done[L.id]) { S.done[L.id] = 1; S.xp += L.xp; } await save();
+    M.innerHTML = `<div class="card"><h2>${pass ? '🎉 Lesson complete!' : 'Keep practicing'}</h2><p>${right}/10 correct · ${S.xp} XP</p><a class="btn" href="#dashboard">Dashboard</a></div>`; }
+};
+V.playground = () => {
+  const web = ['HTML', 'CSS', 'JavaScript (live preview)'], st = { Python: 'print("Hello")', JavaScript: 'console.log("Hello")', Java: 'public class Main{public static void main(String[] a){System.out.println("Hello");}}', C: '#include <stdio.h>\nint main(){printf("Hello");}', 'C++': '#include <iostream>\nint main(){std::cout<<"Hello";}', Go: 'package main\nimport "fmt"\nfunc main(){fmt.Println("Hello")}' };
+  M.innerHTML = `<div class="row"><select id="lang">${[...web, ...Object.keys(LANGS)].map(l => `<option>${l}</option>`).join('')}</select><input id="tm" type="number" min="1" value="15" style="width:80px" title="Practice minutes"><button class="btn alt" id="tb">Start timer</button><span id="td"></span><button class="btn" id="run">▶ Run</button></div>
+  <div id="ed"></div><textarea id="stdin" rows="2" placeholder="stdin (optional)"></textarea><iframe id="pv" sandbox="allow-scripts" hidden></iframe><pre id="out">Output appears here.</pre>
+  <div class="card"><b>🤖 AI Tutor</b><input id="q" placeholder="Ask about your code…"><button class="btn" id="ask">Ask</button><p id="ans"></p></div>`;
+  let t; $('#tb').onclick = () => { clearInterval(t); let s = $('#tm').value * 60; t = setInterval(() => { $('#td').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (--s < 0) { clearInterval(t); $('#td').textContent = "⏰ Time's up!"; } }, 1000); };
+  window.require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs' } });
+  window.require(['vs/editor/editor.main'], () => {
+    const ed = monaco.editor.create($('#ed'), { value: '<h1>Hello CodeVerse</h1>\n<script>document.body.append(" JS works")<\/script>', language: 'html', theme: 'vs-dark', automaticLayout: true, minimap: { enabled: false } });
+    const L = $('#lang'), mode = () => ({ HTML: 'html', CSS: 'css' }[L.value] || (L.value.startsWith('JavaScript') ? 'javascript' : L.value.toLowerCase().replace('c#', 'csharp').replace('c++', 'cpp')));
+    L.onchange = () => { monaco.editor.setModelLanguage(ed.getModel(), mode()); if (st[L.value]) ed.setValue(st[L.value]); };
+    $('#run').onclick = async () => {
+      const w = web.includes(L.value); $('#pv').hidden = !w;
+      if (w) { $('#pv').srcdoc = L.value === 'HTML' ? ed.getValue() : L.value === 'CSS' ? `<style>${ed.getValue()}</style><h1>Preview</h1><p>Styled text</p>` : `<script>${ed.getValue()}<\/script>`; $('#out').textContent = 'Live preview updated.'; return; }
+      $('#out').textContent = 'Running…'; $('#run').disabled = true; $('#out').textContent = (await run(LANGS[L.value], ed.getValue(), $('#stdin').value)).out; $('#run').disabled = false;
+    };
+    $('#ask').onclick = async () => {
+      const prov = C.prov || 'gemini', key = prov === 'gemini' ? C.gk : C.ak;
+      if (!key && !C.proxy) return $('#ans').textContent = 'Add your AI key in Settings (Gemini has a free tier).';
+      $('#ans').textContent = 'Thinking…';
+      const pr = 'You are CodeVerse AI Tutor. Teach step by step, be concise, give hints before full answers.\n\nQuestion: ' + $('#q').value + '\n\nMy code:\n' + ed.getValue();
+      try {
+        let d, txt;
+        if (C.proxy) {
+          d = await (await fetch(C.proxy + '/tutor', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() }, body: JSON.stringify({ prompt: pr }) })).json();
+          txt = d.text || d.error || JSON.stringify(d);
+        } else if (prov === 'gemini') {
+          d = await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${C.gm || 'gemini-2.5-flash'}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ text: pr }] }] }) })).json();
+          txt = (d.candidates?.[0]?.content?.parts || []).map(x => x.text).join('') || d.error?.message || JSON.stringify(d);
+        } else {
+          d = await (await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 800, messages: [{ role: 'user', content: pr }] }) })).json();
+          txt = (d.content || []).map(x => x.text).join('') || d.error?.message || JSON.stringify(d);
+        }
+        $('#ans').textContent = txt;
+      } catch (e) { $('#ans').textContent = e.message; }
+    };
+  });
+};
+V.settings = () => {
+  M.innerHTML = `<div class="card"><h2>Settings</h2><p>Keys are stored only in this browser (localStorage).</p>
+  <label>Firebase web config (JSON, from Firebase console → Project settings)</label><textarea id="fb" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'>${C.fb ? JSON.stringify(C.fb) : ''}</textarea>
+  <label>Judge0 URL (e.g. https://judge0-ce.p.rapidapi.com or your server)</label><input id="u" value="${C.j0url || ''}">
+  <label>Judge0 RapidAPI key (leave empty if self-hosted)</label><input id="k" value="${C.j0key || ''}">
+  <label>AI tutor provider</label><select id="pv2"><option value="gemini" ${C.prov !== 'anthropic' ? 'selected' : ''}>Google Gemini (free tier)</option><option value="anthropic" ${C.prov === 'anthropic' ? 'selected' : ''}>Anthropic Claude (paid)</option></select>
+  <label>Gemini API key (free at aistudio.google.com/apikey)</label><input id="gk" value="${C.gk || ''}">
+  <label>Gemini model (change if it stops working)</label><input id="gm" value="${C.gm || 'gemini-2.5-flash'}">
+  <label>Anthropic API key (only if using Claude)</label><input id="a" value="${C.ak || ''}">
+  <button class="btn" id="sv">Save &amp; reload</button><p id="m"></p></div>`;
+  $('#sv').onclick = () => { try { C.fb = $('#fb').value.trim() ? JSON.parse($('#fb').value) : undefined; } catch { return $('#m').textContent = 'Firebase config must be valid JSON.'; }
+    C.j0url = $('#u').value.trim().replace(/\/$/, ''); C.j0key = $('#k').value.trim(); C.ak = $('#a').value.trim(); C.prov = $('#pv2').value; C.gk = $('#gk').value.trim(); C.gm = $('#gm').value.trim(); saveC(); location.hash = 'dashboard'; location.reload(); };
+};
+V.career = () => {
+  M.innerHTML = `<h2>Career path</h2><div class="card"><select id="c">${['', ...Object.keys(CAREERS)].map(c => `<option ${c === S.career ? 'selected' : ''}>${c}</option>`).join('')}</select></div><div id="road"></div>`;
+  const draw = () => { const ids = CAREERS[S.career] || []; $('#road').innerHTML = ids.length ? ids.map((id, n) => { const l = LESSONS.find(x => x.id === id); return `<div class="card">${n + 1}. <b>${l.title}</b> ${S.done[id] ? '✅' : ''} <a href="#lesson/${id}">Open</a></div>`; }).join('') : '<p>Pick a career to see your roadmap.</p>'; };
+  $('#c').onchange = e => { S.career = e.target.value; save(); draw(); }; draw();
+};
+V.practice = () => {
+  S.practice = S.practice || {}; let end = 0, tm;
+  M.innerHTML = `<h2>Coding practice</h2><div class="card row"><input id="min" type="number" min="1" value="10" style="width:80px"> min <button class="btn alt" id="st">Start timer</button><b id="cd"></b></div>` +
+   PRACTICE.map(c => `<div class="card"><b>${c.t}</b> ${S.practice[c.id] ? '✅' : ''}<select id="l${c.id}" style="width:auto"><option value="71">Python</option><option value="63">JavaScript</option></select><textarea id="s${c.id}" rows="4"></textarea><button class="btn" data-id="${c.id}">Run &amp; check</button><pre id="o${c.id}" hidden></pre></div>`).join('');
+  $('#st').onclick = () => { end = Date.now() + $('#min').value * 60000; clearInterval(tm); tm = setInterval(() => { const r = Math.round((end - Date.now()) / 1000); if (!$('#cd')) return clearInterval(tm); $('#cd').textContent = r > 0 ? ' ' + Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0') : " ⏰ Time's up!"; if (r <= 0) clearInterval(tm); }, 500); };
+  M.querySelectorAll('button[data-id]').forEach(b => b.onclick = async () => {
+    const c = PRACTICE.find(x => x.id === b.dataset.id), o = $('#o' + c.id); if (end && Date.now() > end) { o.hidden = false; o.textContent = "Time's up — restart the timer."; return; }
+    o.hidden = false; o.textContent = 'Running…'; const r = await run(+$('#l' + c.id).value, $('#s' + c.id).value, c.stdin || '');
+    const ok = r.ok && r.stdout === c.exp; o.textContent = r.out + (ok ? '\n✅ Correct! +20 XP' : '\n❌ Not yet'); if (ok && !S.practice[c.id]) { S.practice[c.id] = 1; S.xp += 20; save(); }
+  });
+};
+V.projects = () => {
+  S.projects = S.projects || {};
+  M.innerHTML = '<h2>Real-world projects</h2><p>Build it, push it to GitHub, paste the repo link to add it to your portfolio (+50 XP).</p>' + PROJECTS.map(([id, n, d]) => { const p = S.projects[id];
+    return `<div class="card"><b>${n}</b> ${p ? '✅' : ''}<p>${d}</p>${p ? `<a href="${p.url}" target="_blank" rel="noopener">${p.url}</a>` : `<input id="u${id}" placeholder="https://github.com/you/repo"><button class="btn" data-id="${id}">Submit</button>`}</div>`; }).join('');
+  M.querySelectorAll('button[data-id]').forEach(b => b.onclick = () => { const u = $('#u' + b.dataset.id).value.trim(); if (!/^https:\/\/github\.com\/[^\/]+\/[^\/]+/.test(u)) return alert('Enter a valid GitHub repo URL.');
+    S.projects[b.dataset.id] = { url: u }; S.xp += 50; save(); V.projects(); });
+};
+V.profile = () => {
+  const un = ACH.filter(a => a[2](S));
+  M.innerHTML = `<div class="card"><h2>${S.name}</h2><p>${S.career || 'No career selected'} · ⭐ ${S.xp} XP · 🔥 ${S.streak}-day streak</p><textarea id="bio" rows="3" placeholder="About me (shown in your portfolio)">${S.bio || ''}</textarea><button class="btn" id="sb">Save bio</button></div>
+  <div class="card"><b>🏅 Achievements (${un.length}/${ACH.length})</b>${ACH.map(a => `<p>${a[2](S) ? '🏆' : '🔒'} <b>${a[0]}</b> — ${a[1]}</p>`).join('')}</div>
+  <div class="card"><b>📁 Portfolio</b><p>Lessons: ${LESSONS.filter(l => S.done[l.id]).map(l => l.title).join(', ') || 'none yet'}</p>${Object.entries(S.projects || {}).map(([id, p]) => `<p>• ${PROJECTS.find(x => x[0] === id)[1]}: <a href="${p.url}" target="_blank" rel="noopener">${p.url}</a></p>`).join('') || '<p>No projects yet.</p>'}</div>`;
+  $('#sb').onclick = () => { S.bio = $('#bio').value; save(); };
+};
+function route() {
+  clearInterval(qTimer);
+  let [h, arg] = (location.hash.slice(1) || 'dashboard').split('/'); if (LOCKED && h === 'settings') h = 'dashboard';
+  const ok = user || h === 'settings';
+  $('#nav').hidden = !user; (V[ok ? h : 'login'] || V.dashboard)(arg);
+}
+addEventListener('hashchange', route);
+await initFB(); route();
+</script></body></html>
