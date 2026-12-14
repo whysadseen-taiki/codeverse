@@ -32,7 +32,7 @@ const CFG = {
   gm: 'gemini-2.5-flash',            // Gemini model name
   j0url: 'https://ce.judge0.com',    // public Judge0 server (no key needed); or your RapidAPI URL
   j0key: '',                         // only if your Judge0 server needs a key
-  proxy: ''                          // your Cloudflare Worker URL (hides your keys); when set, gk/j0 above are not used
+  proxy: 'https://codeverse-tutor.whysadseen.workers.dev'                          // your Cloudflare Worker URL (hides your keys); when set, gk/j0 above are not used
 };
 if (CFG.fb) C.fb = CFG.fb;
 if (CFG.j0url) { C.j0url = CFG.j0url; C.j0key = CFG.j0key; }
