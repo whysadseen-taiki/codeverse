@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>CodeVerse</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CodeVerse</title>
 <style>
 :root{--bg:#0B0F19;--bg2:#111827;--p:#8B5CF6;--b:#3B82F6;--c:#06B6D4;--t:#F9FAFB}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,sans-serif;line-height:1.5}a{color:var(--c);cursor:pointer}
@@ -1239,9 +1239,12 @@ V.playground = () => {
   let t; $('#tb').onclick = () => { clearInterval(t); let s = $('#tm').value * 60; t = setInterval(() => { $('#td').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (--s < 0) { clearInterval(t); $('#td').textContent = "⏰ Time's up!"; } }, 1000); };
   window.require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs' } });
   window.require(['vs/editor/editor.main'], () => {
-    const ed = monaco.editor.create($('#ed'), { value: '<h1>Hello CodeVerse</h1>\n<script>document.body.append(" JS works")<\/script>', language: 'html', theme: 'vs-dark',fontSize: 16, automaticLayout: true, minimap: { enabled: false } });
+    const plain = () => { const ta = document.createElement('textarea'); ta.spellcheck = false; ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocorrect', 'off'); ta.style.cssText = 'height:100%;margin:0;resize:none;white-space:pre'; $('#ed').replaceChildren(ta); return { set: v => ta.value = v, getValue: () => ta.value, setValue(v) { this.set(v); } }; };
+    const phone = matchMedia('(pointer: coarse)').matches;
+    const ed = phone ? plain() : monaco.editor.create($('#ed'), { value: '<h1>Hello CodeVerse</h1>\n<script>document.body.append(" JS works")<\/script>', language: 'html', theme: 'vs-dark', fontSize: 16, automaticLayout: true, minimap: { enabled: false } });
+    if (phone) ed.setValue('<h1>Hello CodeVerse</h1>\n<script>document.body.append(" JS works")<\/script>');
     const L = $('#lang'), mode = () => ({ HTML: 'html', CSS: 'css' }[L.value] || (L.value.startsWith('JavaScript') ? 'javascript' : L.value.toLowerCase().replace('c#', 'csharp').replace('c++', 'cpp')));
-    L.onchange = () => { monaco.editor.setModelLanguage(ed.getModel(), mode()); if (st[L.value]) ed.setValue(st[L.value]); };
+    L.onchange = () => { if (!phone) monaco.editor.setModelLanguage(ed.getModel(), mode()); if (st[L.value]) ed.setValue(st[L.value]); };
     $('#run').onclick = async () => {
       const w = web.includes(L.value); $('#pv').hidden = !w;
       if (w) { $('#pv').srcdoc = L.value === 'HTML' ? ed.getValue() : L.value === 'CSS' ? `<style>${ed.getValue()}</style><h1>Preview</h1><p>Styled text</p>` : `<script>${ed.getValue()}<\/script>`; $('#out').textContent = 'Live preview updated.'; return; }
