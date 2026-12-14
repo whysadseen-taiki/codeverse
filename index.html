@@ -42,7 +42,7 @@ const LOCKED = !!CFG.fb;   // when true, the Settings page is blocked for everyo
 if (LOCKED) document.querySelector('a[href="#settings"]')?.remove();
 const MAX = 15, REGEN = 60000;
 const def = () => ({ hearts: 15, heartsAt: Date.now(), xp: 0, streak: 0, lastDay: '', done: {}, career: '', name: 'Dev' });
-let S = JSON.parse(localStorage.cv_state || 'null') || def(), user = null, FB = null, qTimer, hTimer;
+let S = JSON.parse(localStorage.cv_state || 'null') || def(), user = null, FB = null, cloudOK = false, qTimer, hTimer;
 
 /* ---------- hearts (persistent regen from timestamps) ---------- */
 function regen() {
@@ -53,7 +53,7 @@ function regen() {
 function lose() { regen(); if (S.hearts === MAX) S.heartsAt = Date.now(); S.hearts = Math.max(0, S.hearts - 1); }
 async function save() {
   localStorage.cv_state = JSON.stringify(S);
-  if (user) try { await FB.setDoc(FB.doc(FB.db, 'users', user.uid), S); } catch (e) { console.error(e); }
+  if (user && cloudOK) try { await FB.setDoc(FB.doc(FB.db, 'users', user.uid), S); } catch (e) { console.error(e); }
 }
 setInterval(() => { regen(); $('#hb').textContent = '❤ ' + S.hearts + '/15'; }, 1000);
 
@@ -82,7 +82,7 @@ LESSONS.push({ id: 'python-basics', title: 'Python Basics', xp: 100,
 [['js-variables', 'JavaScript'], ['html-basics', 'HTML'], ['python-basics', 'Python']].forEach(([i, g]) => LESSONS.find(l => l.id === i).lang = g);
 LESSONS.push({ id: 'css-basics', lang: 'CSS', title: 'CSS Basics', xp: 100, body: '<p>CSS styles HTML.</p><pre>.box { color: white; background-color: #8B5CF6; padding: 12px; border-radius: 8px; }</pre><p>Use <code>.class</code> and <code>#id</code> selectors, flexbox with <code>display:flex</code>, and units like px and rem.</p>',
   qs: [q('Property for text color?', 'color|font-color|text-color|fg', 0), q('Selector for a class named box?', '#box|.box|box|*box', 1), q('Selector for id main?', '.main|#main|main|@main', 1), q('Which sets space inside an element?', 'margin|padding|border|gap', 1), q('display value for flexbox?', 'block|inline|flex|table-flex', 2),
-    q('Property for background color?', 'bgcolor|background-color|color-bg|fill', 1), q('Unit relative to the root font size?', 'px|em|rem|pt', 2), q('Which makes text bold?', 'font-weight: bold|text-bold: on|font: strong|bold: true', 0), q('CSS comment syntax?', '// text|/* text */|<!-- text -->|# text', 1), q('Property to round corners?', 'corner|border-radius|round|radius-border', 1)] });
+    q('Property for background color?', 'bgcolor|background-color|color-bg|fill', 1), q('Unit relative to the root font size?', 'px|em|rem|pt', 2), q('Which makes text bold?', 'font-weight: bold|text-bold: on|font: strong|bold: true', 0), q('CSS comment syntax?', '// text|/* text */|<\!-- text -->|# text', 1), q('Property to round corners?', 'corner|border-radius|round|radius-border', 1)] });
 LESSONS.push({ id: 'sql-basics', lang: 'SQL', title: 'SQL Basics', xp: 100, body: '<p>SQL talks to databases.</p><pre>SELECT name, age FROM users WHERE age > 18 ORDER BY name;\nINSERT INTO users (name, age) VALUES ("Ada", 30);</pre>',
   qs: [q('Which command reads rows?', 'GET|SELECT|READ|FETCH', 1), q('Keyword to filter rows?', 'FILTER|WHERE|HAVING ONLY|IF', 1), q('Which adds a new row?', 'INSERT INTO|ADD ROW|PUSH|APPEND', 0), q('Which changes existing rows?', 'MODIFY|CHANGE|UPDATE|ALTER ROW', 2), q('Which removes rows?', 'DELETE|REMOVE|DROP ROW|ERASE', 0),
     q('Which sorts results?', 'SORT BY|ORDER BY|GROUP BY|ARRANGE', 1), q('COUNT(*) returns?', 'Number of rows|Sum of values|First row|Column names', 0), q('Which combines tables?', 'MERGE|JOIN|UNITE|LINK', 1), q('A primary key is?', 'A unique row identifier|A password|Always the first column|A backup', 0), q('Which selects all columns?', 'SELECT ALL|SELECT *|SELECT #|GET *', 1)] });
@@ -95,7 +95,7 @@ LESSONS.push({ id: 'c-basics', lang: 'C', title: 'C Basics', xp: 100, body: '<p>
 
 const L9 = (id, lang, title, body, qs) => LESSONS.push({ id, lang, title, xp: 100, body: body, qs: qs.map(x => Array.isArray(x) ? q(...x) : x) });
 L9('cpp-basics', 'C++', 'C++ Basics', '<p>C++ adds classes and a rich standard library to C.</p><pre>#include &lt;iostream&gt;\nint main() {\n  std::cout &lt;&lt; "Hello";\n}</pre>', [['Print to console?', 'print()|std::cout|echo|console.log', 1], ['Header for cout?', '<stdio.h>|<cout>|<iostream>|<io.h>', 2], ['Entry function?', 'start|main|run|begin', 1], ['Reference declaration?', 'int @r = x;|ref int r;|int &r = x;|int r& = x;', 2], ['Allocate on the heap?', 'make|new|alloc only|create', 1],
-  ['Dynamic array type?', 'array()|vec|list only|std::vector', 3], ['Scope resolution operator?', '->|::|.|=>', 1], ['Keyword for a class?', 'object|type|class|record', 2], ['Boolean values?', 'true and false|yes and no|1 and 2|on and off', 0], ['Single-line comment?', '# text|<!-- -->|// text|-- text', 2]]);
+  ['Dynamic array type?', 'array()|vec|list only|std::vector', 3], ['Scope resolution operator?', '->|::|.|=>', 1], ['Keyword for a class?', 'object|type|class|record', 2], ['Boolean values?', 'true and false|yes and no|1 and 2|on and off', 0], ['Single-line comment?', '# text|<\!-- -->|// text|-- text', 2]]);
 L9('csharp-basics', 'C#', 'C# Basics', '<p>C# runs on .NET and is used for apps, games (Unity) and web.</p><pre>using System;\nclass Program {\n  static void Main() { Console.WriteLine("Hello"); }\n}</pre>', [['Print a line?', 'Console.WriteLine()|print()|echo|System.out.println()', 0], ['Entry method?', 'Start()|Main()|Run()|Init()', 1], ['Declare an int?', 'integer x = 1;|x: int = 1;|int x = 1;|num x = 1;', 2], ['Inferred type keyword?', 'auto|let|var|dyn', 2], ['String literals use?', 'Double quotes|Single quotes only|Backticks only|Brackets', 0],
   ['File extension?', '.csharp|.cs|.c#|.net', 1], ['Inheritance syntax?', 'Colon: class B : A|extends|inherits|from', 0], ['Generic list type?', 'List<T>|Array<>|Vec|Items', 0], ['Runtime platform?', '.NET|Node|JVM|Rails', 0], ['Boolean type?', 'boolean|bool|bit|flag', 1]]);
 L9('php-basics', 'PHP', 'PHP Basics', '<p>PHP runs on the server and powers many websites.</p><pre>&lt;?php\n$name = "Ada";\necho "Hello " . $name;</pre>', [['PHP code starts with?', '<?php|<php>|<%|<?code', 0], ['Variables start with?', '@|$|#|&', 1], ['Print text?', 'echo|log|say|console.log', 0], ['Statements end with?', 'A period|A semicolon|A colon|Nothing', 1], ['Join strings with?', '+|&|.|,', 2],
@@ -525,14 +525,14 @@ FULL('css-adv', [
 FULL('js-async', [
  P('In the browser, JavaScript changes the page through the <b>DOM</b> (Document Object Model) and often waits for slow things like timers or network requests without freezing the page. That waiting is called <b>async</b>. These examples run in a live preview.'),
  H('1. The DOM: find and change elements'),
- X('html', LN('<h1 id="title">Hello</h1>', '<button id="btn">Change it</button>', '<script>', '  const title = document.getElementById("title");', '  document.getElementById("btn").addEventListener("click", () => {', '    title.textContent = "You clicked!";', '    title.style.color = "#8B5CF6";', '  });', '</script>')),
+ X('html', LN('<h1 id="title">Hello</h1>', '<button id="btn">Change it</button>', '<script>', '  const title = document.getElementById("title");', '  document.getElementById("btn").addEventListener("click", () => {', '    title.textContent = "You clicked!";', '    title.style.color = "#8B5CF6";', '  });', '<\/script>')),
  UL(['<code>getElementById</code> and <code>querySelector</code> find elements.', '<code>textContent</code> changes text and <code>style</code> changes looks.', '<code>addEventListener</code> runs code when something happens.']),
  H('2. Waiting with setTimeout and Promises'),
  P('A <b>Promise</b> stands for a value that will arrive later. <code>async</code> functions can <code>await</code> a promise, which pauses only that function.'),
- X('html', LN('<p id="out">Waiting...</p>', '<script>', '  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));', '  async function run() {', '    await wait(1000);', '    document.getElementById("out").textContent = "Done after 1 second";', '  }', '  run();', '</script>')),
+ X('html', LN('<p id="out">Waiting...</p>', '<script>', '  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));', '  async function run() {', '    await wait(1000);', '    document.getElementById("out").textContent = "Done after 1 second";', '  }', '  run();', '<\/script>')),
  H('3. Errors and storage'),
  P('Wrap risky code in <code>try/catch</code>. <code>localStorage</code> keeps small text values in the browser. <code>fetch(url)</code> returns a promise for a network response.'),
- X('html', LN('<p id="out"></p>', '<script>', '  try {', '    const data = JSON.parse("not json");', '  } catch (e) {', '    document.getElementById("out").textContent = "Caught: " + e.name;', '  }', '</script>')),
+ X('html', LN('<p id="out"></p>', '<script>', '  try {', '    const data = JSON.parse("not json");', '  } catch (e) {', '    document.getElementById("out").textContent = "Caught: " + e.name;', '  }', '<\/script>')),
  H('Common mistakes'),
  UL(['Using await outside an async function.', 'Running script before the element exists. Put scripts at the end of the body.', 'Forgetting that fetch returns a promise, so you must await it.']),
  H('Remember'),
@@ -643,7 +643,7 @@ async function initFB() {
   const app = a.initializeApp(C.fb); FB = { ...au, ...f, auth: au.getAuth(app), db: f.getFirestore(app) };
   await new Promise(res => FB.onAuthStateChanged(FB.auth, async u => {
     user = u;
-    if (u) { const d = (await FB.getDoc(FB.doc(FB.db, 'users', u.uid))).data(); S = d || S; S.name = u.displayName || 'Dev'; touchStreak(); await save(); }
+    if (u) { try { const d = (await FB.getDoc(FB.doc(FB.db, 'users', u.uid))).data(); S = d || S; cloudOK = true; } catch (e) { console.error(e); } S.name = u.displayName || 'Dev'; touchStreak(); save(); }
     res(); if (!u) route(); }));
 }
 function touchStreak() {
@@ -682,7 +682,7 @@ V.dashboard = async () => {
   $('#car').onchange = e => { S.career = e.target.value; save(); };
   const tick = () => { if (!$('#h')) return clearInterval(hTimer); regen(); $('#h').textContent = S.hearts + '/15'; $('#nx').textContent = S.hearts < 15 ? 'Next heart in ' + Math.ceil((REGEN - (Date.now() - S.heartsAt)) / 1000) + 's' : 'Full'; };
   tick(); clearInterval(hTimer); hTimer = setInterval(tick, 1000);
-  if (user) try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'users'), FB.orderBy('xp', 'desc'), FB.limit(10))); $('#lb').innerHTML = r.docs.map(d => `<li>${d.data().name} — ${d.data().xp} XP</li>`).join(''); } catch (e) { $('#lb').textContent = 'Leaderboard unavailable'; }
+  if (user) try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'users'), FB.orderBy('xp', 'desc'), FB.limit(10))); $('#lb').innerHTML = r.docs.map(d => `<li>${String(d.data().name).replace(/</g, '&lt;')} — ${d.data().xp} XP</li>`).join(''); } catch (e) { $('#lb').textContent = 'Leaderboard unavailable'; }
 };
 V.lesson = id => {
   if (!id) { const gs = [...new Set(LESSONS.map(l => l.lang))];
@@ -695,14 +695,14 @@ V.lesson = id => {
     if (S.hearts <= 0) return M.innerHTML = '<div class="card">No hearts left 💔 One regenerates every 60 seconds.</div>';
     if (i >= 10) return finish();
     const Q = L.qs[i]; left = 60;
-    M.innerHTML = `<div class="card"><div class="bar"><i style="width:${i * 10}%"></i></div><p>Question ${i + 1}/10 · ⏱ <b id="tm">60</b>s</p><h3>${Q.t}</h3><div id="ans"></div><pre id="out" hidden></pre></div>`;
+    M.innerHTML = `<div class="card"><div class="bar"><i style="width:${i * 10}%"></i></div><p>Question ${i + 1}/10 · ⏱ <b id="tm">60</b>s</p><h3>${Q.t.replace(/</g, '&lt;')}</h3><div id="ans"></div><pre id="out" hidden></pre></div>`;
     if (Q.code) {
       $('#ans').innerHTML = '<textarea id="src" rows="6"></textarea><button class="btn" id="sub">Run &amp; check</button>';
-      $('#sub').onclick = async () => { clearInterval(qTimer); const o = $('#out'); o.hidden = false; o.textContent = 'Running…'; const r = await run(Q.lang || 63, $('#src').value); o.textContent = r.out; settle(r.ok && r.stdout === Q.exp); };
+      $('#sub').onclick = async () => { $('#sub').disabled = true; clearInterval(qTimer); const o = $('#out'); o.hidden = false; o.textContent = 'Running…'; const r = await run(Q.lang || 63, $('#src').value); o.textContent = r.out; settle(r.ok && r.stdout === Q.exp); };
     } else Q.o.forEach((t, k) => { const b = document.createElement('button'); b.className = 'opt'; b.textContent = t; b.onclick = () => { clearInterval(qTimer); b.classList.add(k === Q.a ? 'ok' : 'bad'); settle(k === Q.a); }; $('#ans').appendChild(b); });
     qTimer = setInterval(() => { $('#tm').textContent = --left; if (left <= 0) { clearInterval(qTimer); settle(false); } }, 1000);
   }
-  async function settle(ok) { if (ok) { right++; S.xp += 10; } else lose(); await save(); M.querySelectorAll('button').forEach(b => b.disabled = true); setTimeout(() => { i++; ask(); }, 900); }
+  async function settle(ok) { const card = M.firstElementChild; if (!card.isConnected) return; card.querySelectorAll('button').forEach(b => b.disabled = true); if (ok) { right++; S.xp += 10; } else lose(); await save(); setTimeout(() => { if (!card.isConnected) return; i++; ask(); }, 900); }
   async function finish() { const pass = right >= 7; if (pass && !S.done[L.id]) { S.done[L.id] = 1; S.xp += L.xp; } await save();
     M.innerHTML = `<div class="card"><h2>${pass ? '🎉 Lesson complete!' : 'Keep practicing'}</h2><p>${right}/10 correct · ${S.xp} XP</p><a class="btn" href="#dashboard">Dashboard</a></div>`; }
 };
@@ -712,11 +712,11 @@ V.playground = () => {
   <div id="ed"></div><textarea id="stdin" rows="2" placeholder="stdin (optional)"></textarea><iframe id="pv" sandbox="allow-scripts" hidden></iframe><pre id="out">Output appears here.</pre>
   <div class="card"><b>🤖 AI Tutor</b><input id="q" placeholder="Ask about your code…"><button class="btn" id="ask">Ask</button><p id="ans"></p></div>`;
   let t; $('#tb').onclick = () => { clearInterval(t); let s = $('#tm').value * 60; t = setInterval(() => { $('#td').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (--s < 0) { clearInterval(t); $('#td').textContent = "⏰ Time's up!"; } }, 1000); };
-  window.require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs' } });
-  window.require(['vs/editor/editor.main'], () => {
-    const ed = monaco.editor.create($('#ed'), { value: '<h1>Hello CodeVerse</h1>\n<script>document.body.append(" JS works")<\/script>', language: 'html', theme: 'vs-dark', automaticLayout: true, minimap: { enabled: false } });
+  const start = make => {
+    if (!$('#ed')) return;
+    const ed = make({ value: '<h1>Hello CodeVerse</h1>\n<script>document.body.append(" JS works")<\/script>', language: 'html', theme: 'vs-dark', automaticLayout: true, minimap: { enabled: false } });
     const L = $('#lang'), mode = () => ({ HTML: 'html', CSS: 'css' }[L.value] || (L.value.startsWith('JavaScript') ? 'javascript' : L.value.toLowerCase().replace('c#', 'csharp').replace('c++', 'cpp')));
-    L.onchange = () => { monaco.editor.setModelLanguage(ed.getModel(), mode()); if (st[L.value]) ed.setValue(st[L.value]); };
+    L.onchange = () => { if (ed.getModel) monaco.editor.setModelLanguage(ed.getModel(), mode()); if (st[L.value]) ed.setValue(st[L.value]); };
     $('#run').onclick = async () => {
       const w = web.includes(L.value); $('#pv').hidden = !w;
       if (w) { $('#pv').srcdoc = L.value === 'HTML' ? ed.getValue() : L.value === 'CSS' ? `<style>${ed.getValue()}</style><h1>Preview</h1><p>Styled text</p>` : `<script>${ed.getValue()}<\/script>`; $('#out').textContent = 'Live preview updated.'; return; }
@@ -742,7 +742,11 @@ V.playground = () => {
         $('#ans').textContent = txt;
       } catch (e) { $('#ans').textContent = e.message; }
     };
-  });
+  };
+  const plain = () => start(o => { const t = document.createElement('textarea'); t.rows = 14; t.spellcheck = false; t.value = o.value; const box = $('#ed'); box.style.height = 'auto'; box.replaceChildren(t); return { getValue: () => t.value, setValue: v => t.value = v }; });
+  if (!window.require) return plain();
+  window.require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs' } });
+  window.require(['vs/editor/editor.main'], () => start(o => monaco.editor.create($('#ed'), o)), plain);
 };
 V.settings = () => {
   M.innerHTML = `<div class="card"><h2>Settings</h2><p>Keys are stored only in this browser (localStorage).</p>
@@ -799,5 +803,6 @@ function route() {
   $('#nav').hidden = !user; (V[ok ? h : 'login'] || V.dashboard)(arg);
 }
 addEventListener('hashchange', route);
-await initFB(); route();
+try { await initFB(); route(); }
+catch (e) { console.error(e); M.innerHTML = '<div class="card"><h2>Can\'t connect to sign-in</h2><p>Check your internet connection, then try again.</p><button class="btn" onclick="location.reload()">Retry</button></div>'; }
 </script></body></html>
