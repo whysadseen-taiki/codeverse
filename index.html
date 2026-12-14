@@ -42,7 +42,7 @@ const LOCKED = !!CFG.fb;   // when true, the Settings page is blocked for everyo
 if (LOCKED) document.querySelector('a[href="#settings"]')?.remove();
 const MAX = 15, REGEN = 60000;
 const def = () => ({ hearts: 15, heartsAt: Date.now(), xp: 0, streak: 0, lastDay: '', done: {}, career: '', name: 'Dev' });
-let S = JSON.parse(localStorage.cv_state || 'null') || def(), user = null, FB = null, cloudOK = false, qTimer, hTimer;
+let S = JSON.parse(localStorage.cv_state || 'null') || def(), user = null, FB = null, qTimer, hTimer;
 
 /* ---------- hearts (persistent regen from timestamps) ---------- */
 function regen() {
@@ -53,7 +53,7 @@ function regen() {
 function lose() { regen(); if (S.hearts === MAX) S.heartsAt = Date.now(); S.hearts = Math.max(0, S.hearts - 1); }
 async function save() {
   localStorage.cv_state = JSON.stringify(S);
-  if (user && cloudOK) try { await FB.setDoc(FB.doc(FB.db, 'users', user.uid), S); } catch (e) { console.error(e); }
+  if (user) try { await FB.setDoc(FB.doc(FB.db, 'users', user.uid), S); } catch (e) { console.error(e); }
 }
 setInterval(() => { regen(); $('#hb').textContent = '❤ ' + S.hearts + '/15'; }, 1000);
 
@@ -82,7 +82,7 @@ LESSONS.push({ id: 'python-basics', title: 'Python Basics', xp: 100,
 [['js-variables', 'JavaScript'], ['html-basics', 'HTML'], ['python-basics', 'Python']].forEach(([i, g]) => LESSONS.find(l => l.id === i).lang = g);
 LESSONS.push({ id: 'css-basics', lang: 'CSS', title: 'CSS Basics', xp: 100, body: '<p>CSS styles HTML.</p><pre>.box { color: white; background-color: #8B5CF6; padding: 12px; border-radius: 8px; }</pre><p>Use <code>.class</code> and <code>#id</code> selectors, flexbox with <code>display:flex</code>, and units like px and rem.</p>',
   qs: [q('Property for text color?', 'color|font-color|text-color|fg', 0), q('Selector for a class named box?', '#box|.box|box|*box', 1), q('Selector for id main?', '.main|#main|main|@main', 1), q('Which sets space inside an element?', 'margin|padding|border|gap', 1), q('display value for flexbox?', 'block|inline|flex|table-flex', 2),
-    q('Property for background color?', 'bgcolor|background-color|color-bg|fill', 1), q('Unit relative to the root font size?', 'px|em|rem|pt', 2), q('Which makes text bold?', 'font-weight: bold|text-bold: on|font: strong|bold: true', 0), q('CSS comment syntax?', '// text|/* text */|<\!-- text -->|# text', 1), q('Property to round corners?', 'corner|border-radius|round|radius-border', 1)] });
+    q('Property for background color?', 'bgcolor|background-color|color-bg|fill', 1), q('Unit relative to the root font size?', 'px|em|rem|pt', 2), q('Which makes text bold?', 'font-weight: bold|text-bold: on|font: strong|bold: true', 0), q('CSS comment syntax?', '// text|/* text */|<!-- text -->|# text', 1), q('Property to round corners?', 'corner|border-radius|round|radius-border', 1)] });
 LESSONS.push({ id: 'sql-basics', lang: 'SQL', title: 'SQL Basics', xp: 100, body: '<p>SQL talks to databases.</p><pre>SELECT name, age FROM users WHERE age > 18 ORDER BY name;\nINSERT INTO users (name, age) VALUES ("Ada", 30);</pre>',
   qs: [q('Which command reads rows?', 'GET|SELECT|READ|FETCH', 1), q('Keyword to filter rows?', 'FILTER|WHERE|HAVING ONLY|IF', 1), q('Which adds a new row?', 'INSERT INTO|ADD ROW|PUSH|APPEND', 0), q('Which changes existing rows?', 'MODIFY|CHANGE|UPDATE|ALTER ROW', 2), q('Which removes rows?', 'DELETE|REMOVE|DROP ROW|ERASE', 0),
     q('Which sorts results?', 'SORT BY|ORDER BY|GROUP BY|ARRANGE', 1), q('COUNT(*) returns?', 'Number of rows|Sum of values|First row|Column names', 0), q('Which combines tables?', 'MERGE|JOIN|UNITE|LINK', 1), q('A primary key is?', 'A unique row identifier|A password|Always the first column|A backup', 0), q('Which selects all columns?', 'SELECT ALL|SELECT *|SELECT #|GET *', 1)] });
@@ -95,7 +95,7 @@ LESSONS.push({ id: 'c-basics', lang: 'C', title: 'C Basics', xp: 100, body: '<p>
 
 const L9 = (id, lang, title, body, qs) => LESSONS.push({ id, lang, title, xp: 100, body: body, qs: qs.map(x => Array.isArray(x) ? q(...x) : x) });
 L9('cpp-basics', 'C++', 'C++ Basics', '<p>C++ adds classes and a rich standard library to C.</p><pre>#include &lt;iostream&gt;\nint main() {\n  std::cout &lt;&lt; "Hello";\n}</pre>', [['Print to console?', 'print()|std::cout|echo|console.log', 1], ['Header for cout?', '<stdio.h>|<cout>|<iostream>|<io.h>', 2], ['Entry function?', 'start|main|run|begin', 1], ['Reference declaration?', 'int @r = x;|ref int r;|int &r = x;|int r& = x;', 2], ['Allocate on the heap?', 'make|new|alloc only|create', 1],
-  ['Dynamic array type?', 'array()|vec|list only|std::vector', 3], ['Scope resolution operator?', '->|::|.|=>', 1], ['Keyword for a class?', 'object|type|class|record', 2], ['Boolean values?', 'true and false|yes and no|1 and 2|on and off', 0], ['Single-line comment?', '# text|<\!-- -->|// text|-- text', 2]]);
+  ['Dynamic array type?', 'array()|vec|list only|std::vector', 3], ['Scope resolution operator?', '->|::|.|=>', 1], ['Keyword for a class?', 'object|type|class|record', 2], ['Boolean values?', 'true and false|yes and no|1 and 2|on and off', 0], ['Single-line comment?', '# text|<!-- -->|// text|-- text', 2]]);
 L9('csharp-basics', 'C#', 'C# Basics', '<p>C# runs on .NET and is used for apps, games (Unity) and web.</p><pre>using System;\nclass Program {\n  static void Main() { Console.WriteLine("Hello"); }\n}</pre>', [['Print a line?', 'Console.WriteLine()|print()|echo|System.out.println()', 0], ['Entry method?', 'Start()|Main()|Run()|Init()', 1], ['Declare an int?', 'integer x = 1;|x: int = 1;|int x = 1;|num x = 1;', 2], ['Inferred type keyword?', 'auto|let|var|dyn', 2], ['String literals use?', 'Double quotes|Single quotes only|Backticks only|Brackets', 0],
   ['File extension?', '.csharp|.cs|.c#|.net', 1], ['Inheritance syntax?', 'Colon: class B : A|extends|inherits|from', 0], ['Generic list type?', 'List<T>|Array<>|Vec|Items', 0], ['Runtime platform?', '.NET|Node|JVM|Rails', 0], ['Boolean type?', 'boolean|bool|bit|flag', 1]]);
 L9('php-basics', 'PHP', 'PHP Basics', '<p>PHP runs on the server and powers many websites.</p><pre>&lt;?php\n$name = "Ada";\necho "Hello " . $name;</pre>', [['PHP code starts with?', '<?php|<php>|<%|<?code', 0], ['Variables start with?', '@|$|#|&', 1], ['Print text?', 'echo|log|say|console.log', 0], ['Statements end with?', 'A period|A semicolon|A colon|Nothing', 1], ['Join strings with?', '+|&|.|,', 2],
@@ -139,7 +139,7 @@ L9('swift-functions', 'Swift', 'Swift Loops and Functions', '<p>Swift loops and 
 L9('go-functions', 'Go', 'Go Loops and Functions', '<p>Go has one loop keyword and multi-value returns.</p><pre>func add(a, b int) int { return a + b }\nfor i := 1; i &lt;= 3; i++ { fmt.Println(add(i, 1)) }</pre>', [['Go loop keyword?', 'while|for|loop|repeat', 1], ['Function with two int params?', 'def f(a, b)|func f(a, b int)|fn f(a, b)|function f(a b)', 1], ['Return multiple values?', 'func f() int, error|func f() [int, error]|func f() (int, error)|func f() -> (int, error)', 2], ['range does?', 'Creates a thread|Iterates over items|Imports|Sorts', 1], ['defer does?', 'Skips the line|Starts a goroutine|Runs after the function returns|Exits the loop', 2],
   ['Exit a loop?', 'exit|break|stop|end', 1], ['Anonymous function?', 'lambda|func() { ... }|=> {}|fn()', 1], ['Print with format?', 'print.f|fmt.Printf|fmt.Format|printf only', 1], ['Skip to the next pass?', 'next|continue|skip|pass', 1], ['A while-style loop?', 'while cond { }|for cond { }|loop cond|until cond', 1]]);
 L9('rust-functions', 'Rust', 'Rust Loops and Functions', '<p>Rust functions return the last expression.</p><pre>fn add(a: i32, b: i32) -> i32 { a + b }\nfor i in 0..3 { println!("{}", add(i, 1)); }</pre>', [['Function keyword?', 'def|fn|func|fun', 1], ['0..3 includes?', '0,1,2,3|1,2,3|0,1,2|3', 2], ['Infinite loop keyword?', 'forever|loop|while true only|repeat', 1], ['Return type syntax?', 'fn f() : i32|fn f() => i32|fn f() -> i32|i32 fn f()', 2], ['A last expression without a semicolon?', 'Is ignored|Is returned|Is an error|Is printed', 1],
-  ['Iterate a vec v?', 'foreach x in v|each v|for (x of v)|for x in &v', 3], ['Exit a loop?', 'exit|break|stop|end', 1], ['Closure syntax?', '|x| x * 2|(x) => x|lambda x|fn x', 0], ['Print formatted?', 'print(x)|println!("{}", x)|cout << x|echo x', 1], ['A while loop?', 'while x < 3 {}|loop while|until|do while', 0]]);
+  ['Iterate a vec v?', 'foreach x in v|each v|for (x of v)|for x in &v', 3], ['Exit a loop?', 'exit|break|stop|end', 1], ['A closure lists its parameters between?', 'Vertical bars|Square brackets|Angle brackets|Curly braces', 0], ['Print formatted?', 'print(x)|println!("{}", x)|cout << x|echo x', 1], ['A while loop?', 'while x < 3 {}|loop while|until|do while', 0]]);
 L9('ruby-functions', 'Ruby', 'Ruby Loops and Methods', '<p>Ruby methods and blocks.</p><pre>def add(a, b)\n  a + b\nend\n3.times { |i| puts add(i, 1) }</pre>', [['Loop 3 times?', 'loop 3|3.times do|for 3|repeat 3', 1], ['Define a method?', 'function|def|fn|method', 1], ['Implicit return?', 'Needs return always|Returns nil always|Last expression is returned|Returns 0', 2], ['Iterate an array?', 'foreach a|a.each|for each a|a.loop', 1], ['Exit a loop?', 'exit|break|stop|end', 1],
   ['Skip to the next pass?', 'skip|continue|next|pass', 2], ['A while loop?', 'while x < 3|loop while|until only|do x', 0], ['Default argument?', 'def f(a: 1)|def f(a = 1)|def f(a -> 1)|def f(default a)', 1], ['A block is?', 'A variable|Code passed to a method|A class|A comment', 1], ['Print a line?', 'echo|say|puts|log', 2]]);
 L9('dart-functions', 'Dart', 'Dart Loops and Functions', '<p>Dart functions are typed and concise.</p><pre>int add(int a, int b) =&gt; a + b;\nfor (var i = 1; i &lt;= 3; i++) print(add(i, 1));</pre>', [['Function with a return type?', 'def add(a, b)|int add(int a, int b)|fn add(a, b)|function add', 1], ['Arrow function?', 'int f() -> 1;|int f() => 1;|f => 1|lambda', 1], ['for-in loop?', 'foreach x in list|for (var x in list)|for x of list|each list', 1], ['Named parameters use?', '[ ]|{ }|( )|< >', 1], ['Optional positional parameters use?', '{ }|[ ]|( )|< >', 1],
@@ -608,6 +608,531 @@ FULL('cpp-basics', [
  H('Remember'),
  UL(['cout prints and cin reads.', 'string is easier than C char arrays.', 'Braces mark blocks of code.'])]);
 
+FULL('c-functions', [
+ P('Loops repeat code and functions let you name a block of code and reuse it. C programs are built from many small functions.'),
+ H('1. Loops'),
+ X('50', LN('#include <stdio.h>', 'int main() {', '    for (int i = 1; i <= 3; i++) {', '        printf("Round %d\\n", i);', '    }', '    int n = 1;', '    while (n < 50) n *= 2;', '    printf("%d\\n", n);', '    return 0;', '}')),
+ UL(['<code>for</code> has a start, a condition and a step.', '<code>while</code> repeats while the condition is true.', '<code>do ... while</code> always runs at least once.', '<code>break</code> leaves a loop and <code>continue</code> skips to the next pass.']),
+ H('2. Functions'),
+ P('A function has a return type, a name and typed parameters. <code>void</code> means it returns nothing. A function must be declared (a <b>prototype</b>) before it is used, or defined above main.'),
+ X('50', LN('#include <stdio.h>', '', 'int add(int a, int b) {', '    return a + b;', '}', 'void hello(void) {', '    printf("Hello!\\n");', '}', 'int main() {', '    hello();', '    printf("%d\\n", add(2, 5));', '    return 0;', '}')),
+ H('Common mistakes'),
+ UL(['Using a function before declaring it.', 'Off-by-one errors: i < 5 stops at 4.', 'Forgetting that C passes arguments by value, so the function changes only a copy.']),
+ H('Remember'),
+ UL(['for, while and do-while repeat code.', 'A function has a return type, name and parameters.', 'Declare a function before you call it.'])]);
+FULL('c-arrays', [
+ P('Arrays hold many values of the same type and strings in C are arrays of characters. Structs group different values together.'),
+ H('1. Arrays'),
+ X('50', LN('#include <stdio.h>', 'int main() {', '    int nums[3] = {4, 5, 6};', '    nums[1] = 50;', '    for (int i = 0; i < 3; i++) {', '        printf("%d ", nums[i]);', '    }', '    printf("\\n");', '    return 0;', '}')),
+ UL(['Indexes start at 0, so a size 3 array uses 0, 1 and 2.', 'C does not check bounds. Going past the end is a serious bug.']),
+ H('2. Strings'),
+ P('A C string is a char array that ends with a null character <code>\\0</code>. <code>string.h</code> gives helpers such as strlen and strcpy.'),
+ X('50', LN('#include <stdio.h>', '#include <string.h>', 'int main() {', '    char name[20] = "Ada";', '    printf("%s has %d letters\\n", name, (int)strlen(name));', '    strcpy(name, "Linus");', '    printf("%s\\n", name);', '    return 0;', '}')),
+ H('3. Structs'),
+ X('50', LN('#include <stdio.h>', 'struct Point { int x; int y; };', 'int main() {', '    struct Point p = {3, 4};', '    printf("%d,%d\\n", p.x, p.y);', '    return 0;', '}')),
+ H('Common mistakes'),
+ UL(['Writing past the end of an array.', 'Comparing strings with == . Use strcmp.', 'Making a char array too small to hold the text and its null character.']),
+ H('Remember'),
+ UL(['Arrays are indexed from 0.', 'Strings are char arrays ending in \\0.', 'Structs group related data.'])]);
+FULL('c-memory', [
+ P('Pointers are variables that store memory addresses. They are the heart of C: they let functions change caller data and let you manage memory yourself.'),
+ H('1. Pointers'),
+ X('50', LN('#include <stdio.h>', 'int main() {', '    int x = 5;', '    int *p = &x;', '    *p = 6;', '    printf("%d %d\\n", x, *p);', '    return 0;', '}')),
+ UL(['<code>&x</code> is the address of x.', '<code>int *p</code> declares a pointer to an int.', '<code>*p</code> reads or writes the value the pointer points at.']),
+ H('2. Changing a variable through a function'),
+ X('50', LN('#include <stdio.h>', 'void swap(int *a, int *b) {', '    int t = *a; *a = *b; *b = t;', '}', 'int main() {', '    int x = 1, y = 2;', '    swap(&x, &y);', '    printf("%d %d\\n", x, y);', '    return 0;', '}')),
+ H('3. Dynamic memory'),
+ P('<code>malloc</code> reserves memory on the heap and <code>free</code> gives it back. Always check for NULL and always free.'),
+ X('50', LN('#include <stdio.h>', '#include <stdlib.h>', 'int main() {', '    int *a = malloc(3 * sizeof(int));', '    if (a == NULL) return 1;', '    for (int i = 0; i < 3; i++) a[i] = i * 10;', '    printf("%d\\n", a[2]);', '    free(a);', '    return 0;', '}')),
+ H('Common mistakes'),
+ UL(['Using memory after free (a dangling pointer).', 'Forgetting to free, which leaks memory.', 'Using a pointer that was never set.']),
+ H('Remember'),
+ UL(['A pointer holds an address.', '& gets an address and * follows it.', 'Every malloc needs one free.'])]);
+FULL('cpp-functions', [
+ P('C++ has the same loops and functions as C, plus conveniences like range-based loops, default parameters, references and lambdas.'),
+ H('1. Loops'),
+ X('54', LN('#include <iostream>', '#include <vector>', 'using namespace std;', 'int main() {', '    vector<int> nums = {4, 5, 6};', '    for (int n : nums) cout << n << endl;', '    for (int i = 0; i < 2; i++) cout << "i=" << i << endl;', '    return 0;', '}')),
+ H('2. Functions, defaults and overloading'),
+ X('54', LN('#include <iostream>', 'using namespace std;', 'int add(int a, int b = 10) { return a + b; }', 'double add(double a, double b) { return a + b; }', 'int main() {', '    cout << add(1) << endl;', '    cout << add(1, 2) << endl;', '    cout << add(1.5, 2.5) << endl;', '    return 0;', '}')),
+ UL(['A default parameter is used when the caller leaves it out.', 'Overloading means the same name with different parameter types.']),
+ H('3. References and lambdas'),
+ X('54', LN('#include <iostream>', 'using namespace std;', 'void addOne(int &x) { x++; }', 'int main() {', '    int n = 5;', '    addOne(n);', '    auto sq = [](int a) { return a * a; };', '    cout << n << " " << sq(4) << endl;', '    return 0;', '}')),
+ H('Common mistakes'),
+ UL(['Passing big objects by value. Use const references.', 'Forgetting that a non-reference parameter is only a copy.', 'Ambiguous overloads that the compiler cannot choose between.']),
+ H('Remember'),
+ UL(['Range-for loops make iteration simple.', 'References let a function change the caller variable.', 'Lambdas are small unnamed functions.'])]);
+FULL('cpp-classes', [
+ P('Classes bundle data and behavior. A <b>vector</b> is a resizable array, and together they let you model real things.'),
+ H('1. Vectors'),
+ X('54', LN('#include <iostream>', '#include <vector>', 'using namespace std;', 'int main() {', '    vector<int> v = {1, 2};', '    v.push_back(3);', '    cout << v.size() << " " << v[2] << endl;', '    return 0;', '}')),
+ H('2. A class'),
+ X('54', LN('#include <iostream>', '#include <string>', 'using namespace std;', 'class Dog {', 'public:', '    Dog(string n, int a) : name(n), age(a) {}', '    void bark() { cout << name << " says woof" << endl; }', 'private:', '    string name;', '    int age;', '};', 'int main() {', '    Dog d("Rex", 3);', '    d.bark();', '    return 0;', '}')),
+ UL(['<code>public</code> members can be used from outside and <code>private</code> only inside the class.', 'The constructor has the class name and sets up the object.', 'A class ends with a semicolon.']),
+ H('3. Inheritance'),
+ X('54', LN('#include <iostream>', 'using namespace std;', 'class Animal { public: virtual void speak() { cout << "..." << endl; } };', 'class Cat : public Animal { public: void speak() override { cout << "Meow" << endl; } };', 'int main() {', '    Cat c;', '    Animal *a = &c;', '    a->speak();', '    return 0;', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting the semicolon after the class.', 'Calling a private member from main.', 'Forgetting virtual, so the base version runs.']),
+ H('Remember'),
+ UL(['vector grows as you push_back.', 'Classes have public and private parts.', 'virtual enables polymorphism.'])]);
+FULL('cpp-stl', [
+ P('The Standard Template Library (STL) gives you ready-made containers, algorithms and smart pointers, so you rarely write them yourself.'),
+ H('1. map and sort'),
+ X('54', LN('#include <iostream>', '#include <map>', '#include <vector>', '#include <algorithm>', 'using namespace std;', 'int main() {', '    map<string, int> ages = {{"Ada", 30}, {"Linus", 25}};', '    cout << ages["Ada"] << endl;', '    vector<int> v = {3, 1, 2};', '    sort(v.begin(), v.end());', '    for (int n : v) cout << n << " ";', '    cout << endl;', '    return 0;', '}')),
+ H('2. Templates'),
+ P('A template lets one function work with many types.'),
+ X('54', LN('#include <iostream>', 'using namespace std;', 'template <typename T>', 'T bigger(T a, T b) { return a > b ? a : b; }', 'int main() {', '    cout << bigger(3, 7) << endl;', '    cout << bigger(2.5, 1.5) << endl;', '    return 0;', '}')),
+ H('3. Smart pointers'),
+ X('54', LN('#include <iostream>', '#include <memory>', 'using namespace std;', 'int main() {', '    unique_ptr<int> p = make_unique<int>(42);', '    cout << *p << endl;', '    return 0;', '}')),
+ UL(['<code>unique_ptr</code> owns an object and frees it automatically.', 'This idea, tying cleanup to scope, is called RAII.']),
+ H('Common mistakes'),
+ UL(['Using raw new and delete when a smart pointer is safer.', 'Forgetting to include the header, such as &lt;map&gt;.', 'Using an iterator after the container changed.']),
+ H('Remember'),
+ UL(['map stores key-value pairs and sort orders items.', 'Templates work with many types.', 'Smart pointers manage memory for you.'])]);
+
+const Y = c => '<pre>' + c.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</pre>';
+FULL('csharp-basics', [
+ P('C# is a modern, strongly typed language from Microsoft. It builds Windows and web apps, backend services and Unity games, and it runs on the .NET platform.'),
+ H('1. Your first program'),
+ X('51', LN('using System;', '', 'class Program {', '    static void Main() {', '        Console.WriteLine("Hello, CodeVerse!");', '    }', '}')),
+ UL(['<code>using System;</code> brings in Console.', 'Every program lives in a class and starts at <code>Main</code>.', 'Statements end with a semicolon.']),
+ H('2. Variables and types'),
+ P('Common types: <code>int</code>, <code>double</code>, <code>bool</code>, <code>string</code> and <code>char</code>. <code>var</code> lets the compiler work out the type.'),
+ X('51', LN('using System;', 'class Program {', '    static void Main() {', '        int age = 20;', '        double price = 4.5;', '        string name = "Ada";', '        var ok = true;', '        Console.WriteLine(name + " " + age + " " + price + " " + ok);', '        Console.WriteLine($"{name} is {age}");', '    }', '}')),
+ P('The <code>$"..."</code> form is string interpolation: values in braces are inserted.'),
+ H('3. Decisions'),
+ X('51', LN('using System;', 'class Program {', '    static void Main() {', '        int score = 82;', '        if (score >= 90) Console.WriteLine("A");', '        else if (score >= 80) Console.WriteLine("B");', '        else Console.WriteLine("Keep going");', '    }', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting the semicolon.', 'Using = when you mean == to compare.', 'C# is case sensitive: console is not Console.']),
+ H('Remember'),
+ UL(['Code lives in classes and starts in Main.', 'Variables have types, or use var.', 'String interpolation uses $ and braces.'])]);
+FULL('csharp-functions', [
+ P('Loops repeat code and methods give a block of code a name so you can reuse it.'),
+ H('1. Loops'),
+ X('51', LN('using System;', 'class Program {', '    static void Main() {', '        for (int i = 1; i <= 3; i++) Console.WriteLine("Round " + i);', '        string[] names = {"Ada", "Linus"};', '        foreach (string n in names) Console.WriteLine(n);', '        int x = 1;', '        while (x < 50) x *= 2;', '        Console.WriteLine(x);', '    }', '}')),
+ UL(['<code>for</code> counts, <code>foreach</code> visits each item and <code>while</code> repeats on a condition.', '<code>break</code> leaves a loop and <code>continue</code> skips a pass.']),
+ H('2. Methods'),
+ X('51', LN('using System;', 'class Program {', '    static int Add(int a, int b) { return a + b; }', '    static int Square(int n) => n * n;', '    static void Hello(string name, string greeting = "Hello") {', '        Console.WriteLine(greeting + ", " + name);', '    }', '    static void Main() {', '        Console.WriteLine(Add(2, 5));', '        Console.WriteLine(Square(6));', '        Hello("Ada");', '        Hello("Ada", "Hi");', '    }', '}')),
+ UL(['A method states its return type, name and parameters. <code>void</code> returns nothing.', '<code>=&gt;</code> is a short form for one-line methods.', 'A parameter can have a default value.']),
+ H('Common mistakes'),
+ UL(['Forgetting return in a non-void method.', 'Calling an instance method from static Main without an object.', 'Changing a collection while a foreach loops over it.']),
+ H('Remember'),
+ UL(['for, foreach and while repeat code.', 'Methods have types, names and parameters.', 'Default parameters make arguments optional.'])]);
+FULL('csharp-classes', [
+ P('A class is a blueprint for objects. It bundles data (properties) with behavior (methods). <code>List&lt;T&gt;</code> stores a growing list of items.'),
+ H('1. Classes and properties'),
+ X('51', LN('using System;', 'class Dog {', '    public string Name { get; set; }', '    public int Age { get; set; }', '    public Dog(string name, int age) { Name = name; Age = age; }', '    public void Bark() { Console.WriteLine(Name + " says woof"); }', '}', 'class Program {', '    static void Main() {', '        Dog d = new Dog("Rex", 3);', '        d.Bark();', '        d.Age = 4;', '        Console.WriteLine(d.Age);', '    }', '}')),
+ UL(['A <b>property</b> with get and set is the usual way to expose data.', 'The constructor has the class name and sets up the object.', '<code>public</code> and <code>private</code> control access.']),
+ H('2. Lists and inheritance'),
+ X('51', LN('using System;', 'using System.Collections.Generic;', 'class Animal { public virtual string Speak() { return "..."; } }', 'class Cat : Animal { public override string Speak() { return "Meow"; } }', 'class Program {', '    static void Main() {', '        var list = new List<int>();', '        list.Add(3); list.Add(5);', '        Console.WriteLine(list.Count + " " + list[0]);', '        Animal a = new Cat();', '        Console.WriteLine(a.Speak());', '    }', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting new, so the variable is null.', 'Using a field directly instead of a property.', 'Forgetting virtual and override, so the base method runs.']),
+ H('Remember'),
+ UL(['Classes bundle properties and methods.', 'Inheritance uses a colon.', 'List grows as you Add.'])]);
+FULL('csharp-async', [
+ P('LINQ lets you query collections with short, readable code. <code>async</code> and <code>await</code> keep apps responsive while waiting for slow work.'),
+ H('1. LINQ'),
+ X('51', LN('using System;', 'using System.Linq;', 'class Program {', '    static void Main() {', '        int[] nums = {1, 2, 3, 4, 5};', '        var evens = nums.Where(n => n % 2 == 0);', '        var squares = nums.Select(n => n * n);', '        Console.WriteLine(string.Join(",", evens));', '        Console.WriteLine(string.Join(",", squares));', '        Console.WriteLine(nums.Sum() + " " + nums.Max());', '    }', '}')),
+ UL(['<code>Where</code> filters and <code>Select</code> transforms.', '<code>Sum</code>, <code>Max</code>, <code>Count</code> and <code>OrderBy</code> are common helpers.', '<code>n =&gt; n * 2</code> is a lambda: a tiny unnamed function.']),
+ H('2. async and await'),
+ P('An <code>async</code> method returns a <code>Task</code>. <code>await</code> pauses that method without blocking the whole app. This example waits on the result so it prints in a console program.'),
+ X('51', LN('using System;', 'using System.Threading.Tasks;', 'class Program {', '    static async Task<int> LoadAsync() {', '        await Task.Delay(200);', '        return 42;', '    }', '    static void Main() {', '        int result = LoadAsync().Result;', '        Console.WriteLine(result);', '    }', '}')),
+ H('3. Errors and cleanup'),
+ UL(['<code>try/catch/finally</code> handles exceptions.', '<code>using</code> disposes files and connections when you are done.', 'Nullable types look like <code>int?</code>.']),
+ H('Common mistakes'),
+ UL(['Using .Result inside UI code, which can freeze it. Prefer await.', 'Forgetting using System.Linq.', 'Expecting LINQ to change the original list. It returns new results.']),
+ H('Remember'),
+ UL(['LINQ filters and transforms collections.', 'async methods return Task and use await.', 'Handle errors with try/catch.'])]);
+FULL('php-basics', [
+ P('PHP is a server-side language that runs on web servers and generates HTML. It powers a huge part of the web, including WordPress.'),
+ H('1. Your first script'),
+ P('PHP code goes inside <code>&lt;?php ... ?&gt;</code>. <code>echo</code> prints text. Statements end with a semicolon.'),
+ X('68', LN('<?php', 'echo "Hello, CodeVerse!\\n";', 'echo 2 + 3;')),
+ H('2. Variables and strings'),
+ P('Variable names start with a dollar sign. Join strings with a dot. Double quotes insert variables, single quotes do not.'),
+ X('68', LN('<?php', '$name = "Ada";', '$age = 20;', 'echo "Hello " . $name . "\\n";', 'echo "$name is $age\\n";', 'echo strlen($name) . "\\n";', 'echo strtoupper($name);')),
+ H('3. Decisions'),
+ X('68', LN('<?php', '$score = 82;', 'if ($score >= 90) {', '    echo "A";', '} elseif ($score >= 80) {', '    echo "B";', '} else {', '    echo "Keep going";', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting the $ before a variable name.', 'Forgetting the semicolon.', 'Using + to join strings. PHP uses the dot.']),
+ H('Remember'),
+ UL(['PHP runs on the server.', 'Variables start with $ and strings join with a dot.', 'echo prints output.'])]);
+FULL('php-functions', [
+ P('Loops repeat code and functions package it for reuse.'),
+ H('1. Loops'),
+ X('68', LN('<?php', 'for ($i = 1; $i <= 3; $i++) {', '    echo "Round $i\\n";', '}', '$names = ["Ada", "Linus"];', 'foreach ($names as $n) {', '    echo $n . "\\n";', '}', '$x = 1;', 'while ($x < 50) { $x *= 2; }', 'echo $x;')),
+ H('2. Functions'),
+ X('68', LN('<?php', 'function add($a, $b) {', '    return $a + $b;', '}', 'function greet($name, $greeting = "Hello") {', '    return "$greeting, $name!";', '}', 'echo add(2, 5) . "\\n";', 'echo greet("Ada") . "\\n";', 'echo greet("Ada", "Hi");')),
+ UL(['<code>function</code> defines one and <code>return</code> sends a value back.', 'A parameter can have a default value.', 'Variables inside a function are local to it.']),
+ H('Common mistakes'),
+ UL(['Forgetting $ on parameters.', 'Using a variable from outside a function without passing it in.', 'Printing inside a function when you meant to return.']),
+ H('Remember'),
+ UL(['for, foreach and while repeat code.', 'Functions use function, parameters and return.', 'Default values make arguments optional.'])]);
+FULL('php-arrays', [
+ P('Arrays hold lists and key-value maps. They also carry the data that web forms send to your script.'),
+ H('1. Indexed and associative arrays'),
+ X('68', LN('<?php', '$nums = [4, 5, 6];', '$nums[] = 7;', 'echo count($nums) . " " . $nums[0] . "\\n";', '$user = ["name" => "Ada", "age" => 30];', '$user["city"] = "London";', 'foreach ($user as $key => $value) {', '    echo "$key=$value\\n";', '}')),
+ H('2. Useful array functions'),
+ X('68', LN('<?php', '$a = [3, 1, 2];', 'sort($a);', 'echo implode(",", $a) . "\\n";', 'echo json_encode(["a" => 1, "b" => [2, 3]]) . "\\n";', 'echo in_array(2, $a) ? "found" : "missing";')),
+ H('3. Classes'),
+ X('68', LN('<?php', 'class Dog {', '    public $name;', '    function __construct($name) { $this->name = $name; }', '    function bark() { return $this->name . " says woof"; }', '}', '$d = new Dog("Rex");', 'echo $d->bark();')),
+ H('4. Form data'),
+ P('When a form is sent with method="post", PHP puts the fields in <code>$_POST</code>, such as <code>$_POST["email"]</code>. Always escape text before printing it back with <code>htmlspecialchars()</code> so attackers cannot inject scripts.'),
+ H('Common mistakes'),
+ UL(['Forgetting $this-&gt; inside a class.', 'Printing user input without htmlspecialchars.', 'Reading an array key that does not exist.']),
+ H('Remember'),
+ UL(['Arrays can be lists or key-value maps.', 'Objects use new and ->.', 'Form data arrives in $_POST and $_GET.'])]);
+FULL('php-web', [
+ P('Real PHP sites remember users with sessions and store data in databases. The first example runs here. The others need a web server, so they are shown as code to study.'),
+ H('1. Passwords'),
+ P('Never store passwords as plain text. Hash them with <code>password_hash</code> and check them with <code>password_verify</code>.'),
+ X('68', LN('<?php', '$hash = password_hash("secret123", PASSWORD_DEFAULT);', 'echo password_verify("secret123", $hash) ? "match" : "no match";', 'echo "\\n";', 'echo password_verify("wrong", $hash) ? "match" : "no match";')),
+ H('2. Sessions (server only)'),
+ Y(LN('<?php', 'session_start();', '$_SESSION["user"] = "Ada";', 'echo "Hello " . $_SESSION["user"];')),
+ P('<code>session_start()</code> gives each visitor a session, and <code>$_SESSION</code> stores values that last between page loads.'),
+ H('3. Databases with PDO (server only)'),
+ Y(LN('<?php', '$pdo = new PDO("mysql:host=localhost;dbname=app", "user", "pass");', '$st = $pdo->prepare("SELECT * FROM users WHERE id = ?");', '$st->execute([$id]);', '$user = $st->fetch();')),
+ P('<b>Prepared statements</b> with ? placeholders stop SQL injection, so never put user input straight into a query string.'),
+ H('Common mistakes'),
+ UL(['Building SQL by joining strings with user input.', 'Hashing passwords with md5.', 'Forgetting session_start() before using $_SESSION.']),
+ H('Remember'),
+ UL(['Hash passwords with password_hash.', 'Sessions remember a visitor.', 'Use prepared statements for every query.'])]);
+
+FULL('kotlin-basics', [
+ P('Kotlin is a modern language from JetBrains and the official language for Android apps. It is short to write, safe by design and also runs on servers.'),
+ H('1. Your first program'),
+ X('78', LN('fun main() {', '    println("Hello, CodeVerse!")', '}')),
+ H('2. Variables and types'),
+ P('Use <code>val</code> for values that never change and <code>var</code> for values that do. Kotlin works out the type, or you can write it: <code>val age: Int = 20</code>.'),
+ X('78', LN('fun main() {', '    val name = "Ada"', '    var age = 20', '    age = age + 1', '    val price = 4.5', '    println("$name is $age and costs ${price * 2}")', '}')),
+ UL(['Types: <code>Int</code>, <code>Double</code>, <code>Boolean</code>, <code>String</code>, <code>Char</code>.', 'A string template inserts values with <code>$name</code> or <code>${expression}</code>.']),
+ H('3. Decisions'),
+ P('<code>if</code> is an expression in Kotlin, so it can give back a value.'),
+ X('78', LN('fun main() {', '    val score = 82', '    val grade = if (score >= 90) "A" else if (score >= 80) "B" else "Keep going"', '    println(grade)', '}')),
+ H('Common mistakes'),
+ UL(['Changing a val after it is set.', 'Mixing types, such as adding a String to an Int without converting.', 'Forgetting that Int and Double are different types.']),
+ H('Remember'),
+ UL(['val is fixed and var can change.', 'String templates use $.', 'if can return a value.'])]);
+FULL('kotlin-functions', [
+ P('Loops repeat code and functions name it so you can reuse it. Kotlin keeps both short.'),
+ H('1. Loops'),
+ X('78', LN('fun main() {', '    for (i in 1..3) println("Round $i")', '    for (i in 10 downTo 8) print("$i ")', '    println()', '    var n = 1', '    while (n < 50) n *= 2', '    println(n)', '}')),
+ UL(['<code>1..3</code> is the range 1, 2, 3.', '<code>break</code> and <code>continue</code> work as in other languages.']),
+ H('2. Functions'),
+ X('78', LN('fun add(a: Int, b: Int): Int {', '    return a + b', '}', 'fun square(n: Int) = n * n', 'fun greet(name: String, greeting: String = "Hello") = "$greeting, $name!"', 'fun main() {', '    println(add(2, 5))', '    println(square(6))', '    println(greet("Ada"))', '    println(greet(greeting = "Hi", name = "Linus"))', '}')),
+ UL(['A function states parameter types and a return type after a colon.', 'A one-line function can use <code>=</code>.', 'Default and named arguments make calls clear.']),
+ H('3. Lambdas'),
+ X('78', LN('fun main() {', '    val nums = listOf(1, 2, 3, 4)', '    println(nums.map { it * 2 })', '    println(nums.filter { it % 2 == 0 })', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting the return type on a block function that returns a value.', 'Using the range 1..n when you meant 0 until n.', 'Mutating a list created with listOf (it is read-only).']),
+ H('Remember'),
+ UL(['for loops use ranges.', 'fun defines a function with typed parameters.', 'Lambdas with it make map and filter short.'])]);
+FULL('kotlin-classes', [
+ P('Classes bundle data and behavior. Kotlin also gives you <b>data classes</b> and rich collections.'),
+ H('1. Classes'),
+ X('78', LN('class Dog(val name: String, var age: Int) {', '    fun bark() = println("$name says woof")', '}', 'fun main() {', '    val d = Dog("Rex", 3)', '    d.bark()', '    d.age = 4', '    println(d.age)', '}')),
+ UL(['Constructor parameters with val or var become properties.', 'You create an object without <code>new</code>.']),
+ H('2. Data classes'),
+ P('A <code>data class</code> automatically gets a readable toString, equals and copy.'),
+ X('78', LN('data class User(val name: String, val age: Int)', 'fun main() {', '    val u = User("Ada", 30)', '    println(u)', '    println(u.copy(age = 31))', '    println(u == User("Ada", 30))', '}')),
+ H('3. Collections'),
+ X('78', LN('fun main() {', '    val list = mutableListOf(1, 2)', '    list.add(3)', '    val map = mapOf("a" to 1, "b" to 2)', '    println(list)', '    println(map["a"])', '    println(list.filter { it > 1 })', '}')),
+ H('Common mistakes'),
+ UL(['Classes are final by default. Mark a parent class open to inherit from it.', 'Adding to a list made with listOf.', 'Reading a missing map key gives null.']),
+ H('Remember'),
+ UL(['Constructors define properties.', 'data classes give free utilities.', 'listOf is read-only and mutableListOf can change.'])]);
+FULL('kotlin-adv', [
+ P('Null safety and coroutines are two of Kotlin biggest strengths. Null safety stops the most common crash and coroutines make background work simple.'),
+ H('1. Null safety'),
+ P('A normal type cannot be null. Add <code>?</code> to allow null, then use <code>?.</code> (safe call) and <code>?:</code> (default).'),
+ X('78', LN('fun main() {', '    var name: String? = null', '    println(name?.length)', '    println(name?.length ?: 0)', '    name = "Ada"', '    println(name?.length)', '}')),
+ H('2. when and extensions'),
+ X('78', LN('fun String.shout() = this.uppercase() + "!"', 'fun main() {', '    val n = 2', '    val text = when (n) {', '        1 -> "one"', '        2 -> "two"', '        else -> "many"', '    }', '    println(text)', '    println("hi".shout())', '}')),
+ H('3. Coroutines (needs a project)'),
+ P('Coroutines run work in the background without blocking. They need the kotlinx.coroutines library, so this example is for study.'),
+ Y(LN('suspend fun load(): Int {', '    delay(500)', '    return 42', '}', 'fun main() = runBlocking {', '    launch { println(load()) }', '    println("Loading...")', '}')),
+ UL(['<code>suspend</code> marks a function that can pause.', '<code>launch</code> starts a coroutine.', 'Android apps use them for network and database work.']),
+ H('Common mistakes'),
+ UL(['Using !! everywhere, which brings the crashes back.', 'Forgetting ? on a type that can be null.', 'Blocking the main thread instead of using a coroutine.']),
+ H('Remember'),
+ UL(['? marks nullable types and ?. and ?: handle them.', 'when is a powerful switch.', 'Coroutines make async code simple.'])]);
+FULL('swift-basics', [
+ P('Swift is Apple language for iPhone, iPad and Mac apps. It is fast, safe and designed to be readable.'),
+ H('1. Your first program'),
+ X('83', LN('print("Hello, CodeVerse!")')),
+ H('2. Constants and variables'),
+ P('<code>let</code> makes a constant that cannot change and <code>var</code> makes a variable.'),
+ X('83', LN('let name = "Ada"', 'var age = 20', 'age += 1', 'let price: Double = 4.5', 'print("\\(name) is \\(age) and costs \\(price)")')),
+ UL(['Types: <code>Int</code>, <code>Double</code>, <code>Bool</code>, <code>String</code>.', 'String interpolation puts a value inside <code>\\( )</code>.']),
+ H('3. Decisions'),
+ X('83', LN('let score = 82', 'if score >= 90 {', '    print("A")', '} else if score >= 80 {', '    print("B")', '} else {', '    print("Keep going")', '}')),
+ H('Common mistakes'),
+ UL(['Changing a let constant.', 'Mixing Int and Double without converting, such as Double(age).', 'Putting parentheses around if conditions is optional, but braces are required.']),
+ H('Remember'),
+ UL(['let is constant and var can change.', 'Swift infers types.', 'Interpolation uses backslash and parentheses.'])]);
+FULL('swift-functions', [
+ P('Loops repeat code and functions package it. Swift functions are very readable because of argument labels.'),
+ H('1. Loops'),
+ X('83', LN('for i in 1...3 {', '    print("Round \\(i)")', '}', 'for name in ["Ada", "Linus"] {', '    print(name)', '}', 'var n = 1', 'while n < 50 { n *= 2 }', 'print(n)')),
+ UL(['<code>1...3</code> includes 3 and <code>1..&lt;3</code> stops before 3.', '<code>break</code> and <code>continue</code> work as expected.']),
+ H('2. Functions'),
+ X('83', LN('func add(_ a: Int, _ b: Int) -> Int {', '    return a + b', '}', 'func greet(person name: String, greeting: String = "Hello") -> String {', '    return "\\(greeting), \\(name)!"', '}', 'print(add(2, 5))', 'print(greet(person: "Ada"))')),
+ UL(['The type after <code>-&gt;</code> is the return type.', 'Each parameter has an outer label (used when calling) and an inner name.', '<code>_</code> means no label.']),
+ H('3. Closures'),
+ X('83', LN('let nums = [1, 2, 3, 4]', 'print(nums.map { $0 * 2 })', 'print(nums.filter { $0 % 2 == 0 })')),
+ H('Common mistakes'),
+ UL(['Forgetting the argument label when calling.', 'Forgetting return in a multi-line function.', 'Using a range that does not include the last number.']),
+ H('Remember'),
+ UL(['for in loops over ranges and arrays.', 'func uses labels and a return arrow.', 'Closures with $0 make map and filter short.'])]);
+FULL('swift-structs', [
+ P('Structs and classes group data and behavior. Arrays and dictionaries store collections. Protocols describe what a type can do.'),
+ H('1. Structs'),
+ X('83', LN('struct Dog {', '    var name: String', '    var age: Int', '    func bark() { print("\\(name) says woof") }', '}', 'var d = Dog(name: "Rex", age: 3)', 'd.bark()', 'var copy = d', 'copy.name = "Max"', 'print(d.name, copy.name)')),
+ P('Structs are <b>value types</b>: copying one makes an independent copy. Classes are <b>reference types</b>: copies share the same object.'),
+ H('2. Arrays and dictionaries'),
+ X('83', LN('var nums = [4, 5, 6]', 'nums.append(7)', 'print(nums.count, nums[0])', 'var ages = ["Ada": 30, "Linus": 25]', 'ages["Grace"] = 40', 'print(ages["Ada"] ?? 0)')),
+ H('3. Protocols'),
+ X('83', LN('protocol Speaker { func speak() }', 'struct Dog: Speaker { func speak() { print("Woof") } }', 'struct Cat: Speaker { func speak() { print("Meow") } }', 'let all: [Speaker] = [Dog(), Cat()]', 'for s in all { s.speak() }')),
+ H('Common mistakes'),
+ UL(['Changing a property of a struct stored in a let constant.', 'Expecting two struct copies to share changes.', 'Forgetting that dictionary lookups return optionals.']),
+ H('Remember'),
+ UL(['Structs copy and classes share.', 'Arrays are ordered and dictionaries use keys.', 'Protocols describe shared abilities.'])]);
+FULL('swift-adv', [
+ P('Optionals, closures and modern concurrency are what make Swift code safe and expressive.'),
+ H('1. Optionals'),
+ P('A value that might be missing has a type ending in <code>?</code>. Unwrap it safely with <code>if let</code>, <code>guard let</code> or <code>??</code> (a default).'),
+ X('83', LN('let text = "42"', 'let n = Int(text)', 'print(n ?? 0)', 'if let value = Int("abc") {', '    print(value)', '} else {', '    print("not a number")', '}', 'func double(_ s: String) -> Int {', '    guard let v = Int(s) else { return -1 }', '    return v * 2', '}', 'print(double("21"), double("x"))')),
+ H('2. Enums with values'),
+ X('83', LN('enum Shape {', '    case circle(radius: Double)', '    case square(side: Double)', '}', 'func area(_ s: Shape) -> Double {', '    switch s {', '    case .circle(let r): return 3.14 * r * r', '    case .square(let a): return a * a', '    }', '}', 'print(area(.square(side: 3)))')),
+ H('3. async/await (needs a modern project)'),
+ Y(LN('func load() async -> Int {', '    try? await Task.sleep(nanoseconds: 500_000_000)', '    return 42', '}', 'Task {', '    print(await load())', '}')),
+ P('<code>async</code> functions can pause with <code>await</code>. They are used for network calls in SwiftUI apps.'),
+ H('Common mistakes'),
+ UL(['Force unwrapping with ! on a value that may be nil, which crashes.', 'Forgetting to cover every case in a switch.', 'Calling an async function without await.']),
+ H('Remember'),
+ UL(['? marks optionals and if let, guard let and ?? unwrap them.', 'Enums can carry values.', 'async/await handles waiting.'])]);
+
+FULL('go-basics', [
+ P('Go (Golang) was created at Google to be simple, fast and good at running many tasks at once. It is popular for servers, cloud tools and command-line programs.'),
+ H('1. Your first program'),
+ X('60', LN('package main', '', 'import "fmt"', '', 'func main() {', '    fmt.Println("Hello, CodeVerse!")', '}')),
+ UL(['Every file starts with a <code>package</code>. A runnable program uses <code>package main</code>.', '<code>import</code> brings in libraries, and <code>fmt</code> prints.', 'Execution starts at <code>func main()</code>.']),
+ H('2. Variables and types'),
+ P('Declare with <code>var</code>, or use <code>:=</code> inside functions to declare and set in one step. Go infers the type.'),
+ X('60', LN('package main', 'import "fmt"', 'func main() {', '    var age int = 20', '    name := "Ada"', '    price := 4.5', '    ok := true', '    fmt.Println(name, age, price, ok)', '    fmt.Printf("%s is %d\\n", name, age)', '}')),
+ H('3. Decisions'),
+ X('60', LN('package main', 'import "fmt"', 'func main() {', '    score := 82', '    if score >= 90 {', '        fmt.Println("A")', '    } else if score >= 80 {', '        fmt.Println("B")', '    } else {', '        fmt.Println("Keep going")', '    }', '}')),
+ H('Common mistakes'),
+ UL(['Declaring a variable and never using it. Go refuses to compile.', 'Using := outside a function.', 'Putting the opening brace on a new line.']),
+ H('Remember'),
+ UL(['package main and func main start a program.', ':= declares and assigns.', 'Unused variables and imports are errors.'])]);
+FULL('go-functions', [
+ P('Go has just one loop keyword and functions that can return several values at once.'),
+ H('1. The for loop'),
+ X('60', LN('package main', 'import "fmt"', 'func main() {', '    for i := 1; i <= 3; i++ {', '        fmt.Println("Round", i)', '    }', '    n := 1', '    for n < 50 {', '        n *= 2', '    }', '    fmt.Println(n)', '    for i, name := range []string{"Ada", "Linus"} {', '        fmt.Println(i, name)', '    }', '}')),
+ UL(['<code>for cond { }</code> works like while.', '<code>range</code> walks over slices and maps.', '<code>break</code> and <code>continue</code> work as usual.']),
+ H('2. Functions and multiple results'),
+ X('60', LN('package main', 'import (', '    "errors"', '    "fmt"', ')', 'func add(a, b int) int { return a + b }', 'func divide(a, b int) (int, error) {', '    if b == 0 {', '        return 0, errors.New("divide by zero")', '    }', '    return a / b, nil', '}', 'func main() {', '    fmt.Println(add(2, 5))', '    if r, err := divide(10, 0); err != nil {', '        fmt.Println("error:", err)', '    } else {', '        fmt.Println(r)', '    }', '}')),
+ P('Go returns errors as values. Check <code>err != nil</code> after calls that can fail.'),
+ H('3. defer'),
+ X('60', LN('package main', 'import "fmt"', 'func main() {', '    defer fmt.Println("runs last")', '    fmt.Println("runs first")', '}')),
+ H('Common mistakes'),
+ UL(['Ignoring the error result.', 'Writing while. Go only has for.', 'Forgetting to list the type of each parameter.']),
+ H('Remember'),
+ UL(['for is the only loop.', 'Functions can return several values.', 'defer runs a call when the function ends.'])]);
+FULL('go-structs', [
+ P('Go has no classes. It uses <b>structs</b> for data, <b>methods</b> attached to them and <b>interfaces</b> for shared behavior. Slices and maps hold collections.'),
+ H('1. Structs and methods'),
+ X('60', LN('package main', 'import "fmt"', 'type Dog struct {', '    Name string', '    Age  int', '}', 'func (d Dog) Bark() {', '    fmt.Println(d.Name, "says woof")', '}', 'func main() {', '    d := Dog{Name: "Rex", Age: 3}', '    d.Bark()', '    fmt.Println(d.Age)', '}')),
+ H('2. Slices and maps'),
+ X('60', LN('package main', 'import "fmt"', 'func main() {', '    nums := []int{4, 5, 6}', '    nums = append(nums, 7)', '    fmt.Println(len(nums), nums[0])', '    ages := map[string]int{"Ada": 30, "Linus": 25}', '    ages["Grace"] = 40', '    fmt.Println(ages["Ada"], len(ages))', '}')),
+ H('3. Interfaces'),
+ P('A type satisfies an interface automatically by having the right methods. There is no implements keyword.'),
+ X('60', LN('package main', 'import "fmt"', 'type Speaker interface { Speak() string }', 'type Dog struct{}', 'type Cat struct{}', 'func (Dog) Speak() string { return "Woof" }', 'func (Cat) Speak() string { return "Meow" }', 'func main() {', '    for _, s := range []Speaker{Dog{}, Cat{}} {', '        fmt.Println(s.Speak())', '    }', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting append returns a new slice: use nums = append(nums, x).', 'Writing to a nil map, which panics.', 'Using a value receiver when the method needs to change the struct. Use a pointer receiver.']),
+ H('Remember'),
+ UL(['Structs hold data and methods attach to them.', 'Slices grow with append and maps look up by key.', 'Interfaces are satisfied implicitly.'])]);
+FULL('go-conc', [
+ P('Concurrency means doing several things at once. Go makes it easy with <b>goroutines</b> (tiny threads) and <b>channels</b> (pipes between them).'),
+ H('1. Goroutines and WaitGroup'),
+ X('60', LN('package main', 'import (', '    "fmt"', '    "sync"', ')', 'func main() {', '    var wg sync.WaitGroup', '    var mu sync.Mutex', '    total := 0', '    for i := 1; i <= 5; i++ {', '        wg.Add(1)', '        go func(n int) {', '            defer wg.Done()', '            mu.Lock()', '            total += n', '            mu.Unlock()', '        }(i)', '    }', '    wg.Wait()', '    fmt.Println(total)', '}')),
+ UL(['<code>go f()</code> runs f at the same time as the caller.', '<code>WaitGroup</code> waits until all goroutines finish.', '<code>Mutex</code> protects shared data from being changed by two goroutines at once.']),
+ H('2. Channels'),
+ X('60', LN('package main', 'import "fmt"', 'func main() {', '    ch := make(chan int)', '    go func() {', '        for i := 1; i <= 3; i++ {', '            ch <- i * 10', '        }', '        close(ch)', '    }()', '    for v := range ch {', '        fmt.Println(v)', '    }', '}')),
+ P('<code>ch &lt;- x</code> sends, <code>&lt;-ch</code> receives. <code>select</code> waits on several channels at once and <code>context</code> handles cancellation and timeouts.'),
+ H('Common mistakes'),
+ UL(['Forgetting to wait, so main ends before the goroutines finish.', 'Data races: two goroutines changing the same variable without a mutex.', 'Deadlock: sending on a channel nobody receives from.']),
+ H('Remember'),
+ UL(['go starts a goroutine.', 'Channels pass data safely between goroutines.', 'WaitGroup waits and Mutex protects shared data.'])]);
+FULL('rust-basics', [
+ P('Rust is a systems language that is as fast as C but prevents whole classes of memory bugs at compile time. It is used for browsers, game engines and command-line tools.'),
+ H('1. Your first program'),
+ X('73', LN('fn main() {', '    println!("Hello, CodeVerse!");', '}')),
+ P('The <code>!</code> after println means it is a macro. Statements end with a semicolon.'),
+ H('2. Variables'),
+ P('Variables are <b>immutable by default</b>. Add <code>mut</code> to allow changes. Types are usually inferred.'),
+ X('73', LN('fn main() {', '    let name = "Ada";', '    let mut age = 20;', '    age += 1;', '    let price: f64 = 4.5;', '    println!("{} is {} and costs {}", name, age, price);', '}')),
+ UL(['Integers: <code>i32</code>, <code>u32</code>, <code>i64</code>. Decimals: <code>f64</code>. Also <code>bool</code>, <code>char</code> and <code>String</code>.']),
+ H('3. Decisions'),
+ X('73', LN('fn main() {', '    let score = 82;', '    let grade = if score >= 90 { "A" } else if score >= 80 { "B" } else { "Keep going" };', '    println!("{}", grade);', '}')),
+ H('Common mistakes'),
+ UL(['Changing a variable that is not mut.', 'Forgetting the ! on println.', 'Mixing integer types without converting with as.']),
+ H('Remember'),
+ UL(['Variables are immutable unless marked mut.', 'println! uses {} placeholders.', 'if is an expression that returns a value.'])]);
+FULL('rust-functions', [
+ P('Rust has loops, functions and closures. The last expression in a function, written without a semicolon, is its return value.'),
+ H('1. Loops'),
+ X('73', LN('fn main() {', '    for i in 0..3 {', '        println!("Round {}", i);', '    }', '    let mut n = 1;', '    while n < 50 {', '        n *= 2;', '    }', '    println!("{}", n);', '    let v = vec![10, 20, 30];', '    for x in &v {', '        println!("{}", x);', '    }', '}')),
+ UL(['<code>0..3</code> is 0, 1, 2 and <code>0..=3</code> includes 3.', '<code>loop</code> repeats forever until you <code>break</code>.']),
+ H('2. Functions'),
+ X('73', LN('fn add(a: i32, b: i32) -> i32 {', '    a + b', '}', 'fn greet(name: &str) {', '    println!("Hello, {}!", name);', '}', 'fn main() {', '    println!("{}", add(2, 5));', '    greet("Ada");', '}')),
+ P('Notice <code>a + b</code> has no semicolon: that is what makes it the return value.'),
+ H('3. Closures'),
+ X('73', LN('fn main() {', '    let double = |x: i32| x * 2;', '    println!("{}", double(21));', '    let nums = vec![1, 2, 3, 4];', '    let evens: Vec<i32> = nums.iter().filter(|n| *n % 2 == 0).cloned().collect();', '    println!("{:?}", evens);', '}')),
+ H('Common mistakes'),
+ UL(['Adding a semicolon to the last expression, which returns nothing.', 'Forgetting the types of parameters.', 'Mixing up 0..3 and 0..=3.']),
+ H('Remember'),
+ UL(['for loops use ranges and iterators.', 'The last expression is returned.', 'Closures use vertical bars for parameters.'])]);
+FULL('rust-structs', [
+ P('Structs hold data, <code>impl</code> blocks hold methods, and enums like <code>Option</code> and <code>Result</code> express missing values and errors without null.'),
+ H('1. Structs and methods'),
+ X('73', LN('struct Dog {', '    name: String,', '    age: u32,', '}', 'impl Dog {', '    fn bark(&self) {', '        println!("{} says woof", self.name);', '    }', '}', 'fn main() {', '    let d = Dog { name: String::from("Rex"), age: 3 };', '    d.bark();', '    println!("{}", d.age);', '}')),
+ H('2. Vectors'),
+ X('73', LN('fn main() {', '    let mut v = vec![1, 2];', '    v.push(3);', '    println!("{} {}", v.len(), v[2]);', '    println!("{:?}", v);', '}')),
+ H('3. Option, Result and match'),
+ X('73', LN('fn find(v: &Vec<i32>, x: i32) -> Option<usize> {', '    v.iter().position(|&n| n == x)', '}', 'fn parse(s: &str) -> Result<i32, std::num::ParseIntError> {', '    s.parse::<i32>()', '}', 'fn main() {', '    let v = vec![5, 6, 7];', '    match find(&v, 6) {', '        Some(i) => println!("found at {}", i),', '        None => println!("missing"),', '    }', '    match parse("42") {', '        Ok(n) => println!("{}", n),', '        Err(e) => println!("error {}", e),', '    }', '}')),
+ UL(['<code>Option</code> is <code>Some(value)</code> or <code>None</code>.', '<code>Result</code> is <code>Ok(value)</code> or <code>Err(error)</code>.', '<code>match</code> must cover every case.']),
+ H('Common mistakes'),
+ UL(['Forgetting &self in a method.', 'Not handling the None or Err case.', 'Mixing String and &str.']),
+ H('Remember'),
+ UL(['struct plus impl is how you model things.', 'Option and Result replace null and exceptions.', 'match handles every case.'])]);
+FULL('rust-own', [
+ P('<b>Ownership</b> is the idea that makes Rust safe: every value has exactly one owner, and the value is freed when the owner goes out of scope. This is checked at compile time, so there is no garbage collector.'),
+ H('1. Move and clone'),
+ X('73', LN('fn main() {', '    let a = String::from("hi");', '    let b = a.clone();', '    println!("{} {}", a, b);', '    let c = a;', '    println!("{}", c);', '}')),
+ P('Without <code>clone()</code>, <code>let c = a</code> <b>moves</b> the value and a can no longer be used. Try printing a after the move to see the compiler error.'),
+ H('2. Borrowing'),
+ P('Instead of giving up ownership you can lend a reference: <code>&amp;x</code> for read-only and <code>&amp;mut x</code> for changing. You may have many readers or one writer at a time, never both.'),
+ X('73', LN('fn length(s: &String) -> usize {', '    s.len()', '}', 'fn add_world(s: &mut String) {', '    s.push_str(" world");', '}', 'fn main() {', '    let mut s = String::from("hello");', '    println!("{}", length(&s));', '    add_world(&mut s);', '    println!("{}", s);', '}')),
+ H('3. Lifetimes'),
+ P('A <b>lifetime</b> tells the compiler how long a reference stays valid. Most are inferred, but when a function returns a reference you may need to name one.'),
+ X('73', LN('fn longest<\'a>(x: &\'a str, y: &\'a str) -> &\'a str {', '    if x.len() > y.len() { x } else { y }', '}', 'fn main() {', '    println!("{}", longest("apple", "fig"));', '}')),
+ H('Common mistakes'),
+ UL(['Using a value after it has been moved.', 'Holding a &mut and a & to the same data at once.', 'Returning a reference to a local variable.']),
+ H('Remember'),
+ UL(['One owner per value, freed at end of scope.', '& borrows read-only and &mut borrows to change.', 'Lifetimes make sure references stay valid.'])]);
+
+FULL('ruby-basics', [
+ P('Ruby is a friendly, expressive language designed for programmer happiness. It powers Ruby on Rails websites and is great for scripts and learning.'),
+ H('1. Your first program'),
+ X('72', LN('puts "Hello, CodeVerse!"', 'puts 2 + 3')),
+ P('<code>puts</code> prints a line. No semicolons or main function are needed.'),
+ H('2. Variables and strings'),
+ P('Variables need no type or keyword. Double-quoted strings can insert values with <code>#{...}</code>.'),
+ X('72', LN('name = "Ada"', 'age = 20', 'puts "Hello #{name}, you are #{age}"', 'puts name.upcase', 'puts name.length', 'puts name.reverse')),
+ UL(['Types: Integer, Float, String, true/false and nil (nothing).', 'Everything in Ruby is an object, so values have methods like <code>.upcase</code>.']),
+ H('3. Decisions'),
+ X('72', LN('score = 82', 'if score >= 90', '  puts "A"', 'elsif score >= 80', '  puts "B"', 'else', '  puts "Keep going"', 'end')),
+ H('Common mistakes'),
+ UL(['Forgetting end to close an if, def or loop.', 'Using single quotes and expecting #{} to work.', 'Mixing = (assign) and == (compare).']),
+ H('Remember'),
+ UL(['puts prints and #{} inserts values.', 'Blocks close with end.', 'Everything is an object.'])]);
+FULL('ruby-functions', [
+ P('Ruby loops are usually written with <b>blocks</b>, and methods are defined with <code>def</code>.'),
+ H('1. Loops'),
+ X('72', LN('3.times do |i|', '  puts "Round #{i + 1}"', 'end', '[10, 20].each { |x| puts x }', 'n = 1', 'n *= 2 while n < 50', 'puts n', '(1..3).each { |i| print i, " " }', 'puts')),
+ UL(['<code>times</code>, <code>each</code> and ranges like <code>1..3</code> replace most for loops.', '<code>break</code> leaves a loop and <code>next</code> skips to the next pass.']),
+ H('2. Methods'),
+ X('72', LN('def add(a, b)', '  a + b', 'end', 'def greet(name, greeting = "Hello")', '  "#{greeting}, #{name}!"', 'end', 'puts add(2, 5)', 'puts greet("Ada")', 'puts greet("Ada", "Hi")')),
+ P('The last expression is returned automatically, so <code>return</code> is optional.'),
+ H('3. Useful iterators'),
+ X('72', LN('nums = [1, 2, 3, 4]', 'p nums.map { |n| n * 2 }', 'p nums.select { |n| n.even? }', 'puts nums.sum')),
+ H('Common mistakes'),
+ UL(['Forgetting end after def.', 'Expecting map or select to change the original array.', 'Using the wrong block variable inside the bars.']),
+ H('Remember'),
+ UL(['Blocks power loops: times, each, map, select.', 'def defines a method and the last value is returned.', 'Default arguments use =.'])]);
+FULL('ruby-classes', [
+ P('Classes model things in Ruby. Hashes store key-value data.'),
+ H('1. Classes'),
+ X('72', LN('class Dog', '  attr_accessor :name', '  def initialize(name)', '    @name = name', '  end', '  def bark', '    puts "#{@name} says woof"', '  end', 'end', 'd = Dog.new("Rex")', 'd.bark', 'd.name = "Max"', 'puts d.name')),
+ UL(['<code>initialize</code> is the constructor.', '<code>@name</code> is an instance variable.', '<code>attr_accessor</code> creates a getter and a setter.']),
+ H('2. Inheritance'),
+ X('72', LN('class Animal', '  def speak; "..."; end', 'end', 'class Cat < Animal', '  def speak; "Meow"; end', 'end', 'puts Cat.new.speak')),
+ H('3. Hashes'),
+ X('72', LN('user = { "name" => "Ada", "age" => 30 }', 'user["city"] = "London"', 'puts user["name"]', 'user.each { |k, v| puts "#{k}: #{v}" }', 'sym = { name: "Ada" }', 'puts sym[:name]')),
+ H('Common mistakes'),
+ UL(['Forgetting @ for instance variables.', 'Calling Dog() instead of Dog.new.', 'Mixing up string keys and symbol keys.']),
+ H('Remember'),
+ UL(['Classes use initialize and @variables.', 'A subclass uses <.', 'Hashes map keys to values, and symbols like :name are common keys.'])]);
+FULL('ruby-adv', [
+ P('Modules, blocks and rescue are what make Ruby flexible.'),
+ H('1. Modules (mixins)'),
+ X('72', LN('module Speak', '  def hello', '    "Hi, I am #{name}"', '  end', 'end', 'class Person', '  include Speak', '  attr_reader :name', '  def initialize(name); @name = name; end', 'end', 'puts Person.new("Ada").hello')),
+ P('A module shares methods between unrelated classes. <code>include</code> mixes it in.'),
+ H('2. Blocks, yield and procs'),
+ X('72', LN('def twice', '  yield', '  yield', 'end', 'twice { puts "hello" }', 'square = proc { |x| x * x }', 'puts square.call(6)')),
+ H('3. Errors'),
+ X('72', LN('begin', '  puts 10 / 0', 'rescue ZeroDivisionError => e', '  puts "Caught: #{e.message}"', 'ensure', '  puts "always runs"', 'end')),
+ UL(['<code>begin / rescue / ensure</code> handles errors.', '<code>Comparable</code> adds comparison methods to your class.', '<code>gem install</code> adds libraries.']),
+ H('Common mistakes'),
+ UL(['Rescuing every error with a bare rescue.', 'Calling yield when no block was given.', 'Forgetting to include a module before using its methods.']),
+ H('Remember'),
+ UL(['Modules share behavior.', 'yield runs the block passed to a method.', 'rescue handles errors.'])]);
+FULL('dart-basics', [
+ P('Dart is Google language and the language of <b>Flutter</b>, which builds apps for phones, web and desktop from one code base. Dart is typed, fast and easy to read.'),
+ H('1. Your first program'),
+ X('90', LN('void main() {', '  print("Hello, CodeVerse!");', '}')),
+ H('2. Variables and types'),
+ P('Use <code>var</code> to let Dart infer the type, or write the type. <code>final</code> and <code>const</code> are for values that do not change.'),
+ X('90', LN('void main() {', '  var name = "Ada";', '  int age = 20;', '  double price = 4.5;', '  final ok = true;', '  age = age + 1;', '  print("$name is $age and costs ${price * 2}");', '}')),
+ UL(['Types: <code>int</code>, <code>double</code>, <code>String</code>, <code>bool</code>.', 'Strings insert values with <code>$name</code> or <code>${expression}</code>.']),
+ H('3. Decisions'),
+ X('90', LN('void main() {', '  int score = 82;', '  if (score >= 90) {', '    print("A");', '  } else if (score >= 80) {', '    print("B");', '  } else {', '    print("Keep going");', '  }', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting the semicolon.', 'Assigning to a final variable twice.', 'Mixing int and double without converting.']),
+ H('Remember'),
+ UL(['Programs start at main().', 'var infers types and final is set once.', 'String interpolation uses $.'])]);
+FULL('dart-functions', [
+ P('Loops repeat code and functions name it. Dart functions support optional and named parameters, which Flutter uses everywhere.'),
+ H('1. Loops'),
+ X('90', LN('void main() {', '  for (var i = 1; i <= 3; i++) {', '    print("Round $i");', '  }', '  for (var n in [10, 20]) {', '    print(n);', '  }', '  var x = 1;', '  while (x < 50) { x *= 2; }', '  print(x);', '}')),
+ H('2. Functions'),
+ X('90', LN('int add(int a, int b) {', '  return a + b;', '}', 'int square(int n) => n * n;', 'String greet(String name, {String greeting = "Hello"}) {', '  return "$greeting, $name!";', '}', 'void main() {', '  print(add(2, 5));', '  print(square(6));', '  print(greet("Ada"));', '  print(greet("Ada", greeting: "Hi"));', '}')),
+ UL(['<code>=&gt;</code> is a short form for one-line functions.', '<b>Named</b> parameters go in curly braces and are used by name.', '<b>Optional positional</b> parameters go in square brackets.']),
+ H('3. Lists and closures'),
+ X('90', LN('void main() {', '  var nums = [1, 2, 3, 4];', '  print(nums.map((n) => n * 2).toList());', '  print(nums.where((n) => n.isEven).toList());', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting .toList() after map or where.', 'Mixing up named {} and positional [] parameters.', 'Forgetting the return type, which makes the code less clear.']),
+ H('Remember'),
+ UL(['for, for-in and while repeat code.', 'Functions have typed parameters and can use =>.', 'Named parameters make calls readable.'])]);
+FULL('dart-classes', [
+ P('Classes are the building blocks of Flutter apps. Lists and maps store collections.'),
+ H('1. Classes'),
+ X('90', LN('class Dog {', '  final String name;', '  int age;', '  Dog(this.name, this.age);', '  void bark() => print("$name says woof");', '}', 'void main() {', '  var d = Dog("Rex", 3);', '  d.bark();', '  d.age = 4;', '  print(d.age);', '}')),
+ UL(['<code>Dog(this.name, this.age);</code> is a short constructor.', 'A name starting with an underscore is private to its file.']),
+ H('2. Lists and maps'),
+ X('90', LN('void main() {', '  var list = [1, 2];', '  list.add(3);', '  print(list.length);', '  var ages = {"Ada": 30, "Linus": 25};', '  ages["Grace"] = 40;', '  print(ages["Ada"]);', '}')),
+ H('3. Inheritance'),
+ X('90', LN('class Animal {', '  String speak() => "...";', '}', 'class Cat extends Animal {', '  @override', '  String speak() => "Meow";', '}', 'void main() {', '  print(Cat().speak());', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting the semicolon after a short constructor.', 'Changing a final field.', 'Reading a missing map key, which gives null.']),
+ H('Remember'),
+ UL(['Classes use constructors and fields.', 'Lists and maps are literals.', 'extends and @override customize behavior.'])]);
+FULL('dart-async', [
+ P('Apps must wait for the network, files and timers without freezing. Dart handles this with <b>Futures</b> (one value later) and <b>Streams</b> (many values over time).'),
+ H('1. Futures'),
+ X('90', LN('Future<int> load() async {', '  await Future.delayed(Duration(milliseconds: 300));', '  return 42;', '}', 'void main() async {', '  print("Loading...");', '  var v = await load();', '  print(v);', '}')),
+ UL(['A function marked <code>async</code> returns a Future.', '<code>await</code> pauses that function until the Future finishes.']),
+ H('2. Errors and streams'),
+ X('90', LN('Stream<int> count() async* {', '  for (var i = 1; i <= 3; i++) {', '    await Future.delayed(Duration(milliseconds: 100));', '    yield i;', '  }', '}', 'void main() async {', '  try {', '    await for (var n in count()) {', '      print(n);', '    }', '    throw Exception("boom");', '  } catch (e) {', '    print("Caught: $e");', '  }', '}')),
+ H('3. Flutter (needs a project)'),
+ P('In Flutter, widgets describe the screen. A <b>StatelessWidget</b> never changes and a <b>StatefulWidget</b> calls <code>setState</code> to redraw. This code is for study.'),
+ Y(LN('class Counter extends StatefulWidget {', '  @override', '  State<Counter> createState() => _CounterState();', '}', 'class _CounterState extends State<Counter> {', '  int n = 0;', '  @override', '  Widget build(BuildContext context) {', '    return ElevatedButton(', '      onPressed: () => setState(() => n++),', '      child: Text("Tapped $n times"),', '    );', '  }', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting await, so you get a Future instead of the value.', 'Using await in a function not marked async.', 'Calling setState after the widget is gone.']),
+ H('Remember'),
+ UL(['Future is one result later and Stream is many.', 'async and await keep code readable.', 'setState rebuilds a Flutter widget.'])]);
+
 /* ---------- achievements, careers, practice, projects ---------- */
 const ACH = [['First Steps', 'Complete a lesson', s => Object.keys(s.done).length >= 1], ['Scholar', 'Complete 3 lessons', s => Object.keys(s.done).length >= 3], ['XP 100', 'Earn 100 XP', s => s.xp >= 100], ['XP 500', 'Earn 500 XP', s => s.xp >= 500],
   ['On Fire', '3-day streak', s => s.streak >= 3], ['Builder', 'Finish a project', s => Object.keys(s.projects || {}).length >= 1], ['Problem Solver', 'Solve 3 challenges', s => Object.keys(s.practice || {}).length >= 3]];
@@ -643,7 +1168,7 @@ async function initFB() {
   const app = a.initializeApp(C.fb); FB = { ...au, ...f, auth: au.getAuth(app), db: f.getFirestore(app) };
   await new Promise(res => FB.onAuthStateChanged(FB.auth, async u => {
     user = u;
-    if (u) { try { const d = (await FB.getDoc(FB.doc(FB.db, 'users', u.uid))).data(); S = d || S; cloudOK = true; } catch (e) { console.error(e); } S.name = u.displayName || 'Dev'; touchStreak(); save(); }
+    if (u) { const d = (await FB.getDoc(FB.doc(FB.db, 'users', u.uid))).data(); S = d || S; S.name = u.displayName || 'Dev'; touchStreak(); await save(); }
     res(); if (!u) route(); }));
 }
 function touchStreak() {
@@ -682,7 +1207,7 @@ V.dashboard = async () => {
   $('#car').onchange = e => { S.career = e.target.value; save(); };
   const tick = () => { if (!$('#h')) return clearInterval(hTimer); regen(); $('#h').textContent = S.hearts + '/15'; $('#nx').textContent = S.hearts < 15 ? 'Next heart in ' + Math.ceil((REGEN - (Date.now() - S.heartsAt)) / 1000) + 's' : 'Full'; };
   tick(); clearInterval(hTimer); hTimer = setInterval(tick, 1000);
-  if (user) try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'users'), FB.orderBy('xp', 'desc'), FB.limit(10))); $('#lb').innerHTML = r.docs.map(d => `<li>${String(d.data().name).replace(/</g, '&lt;')} — ${d.data().xp} XP</li>`).join(''); } catch (e) { $('#lb').textContent = 'Leaderboard unavailable'; }
+  if (user) try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'users'), FB.orderBy('xp', 'desc'), FB.limit(10))); $('#lb').innerHTML = r.docs.map(d => `<li>${d.data().name} — ${d.data().xp} XP</li>`).join(''); } catch (e) { $('#lb').textContent = 'Leaderboard unavailable'; }
 };
 V.lesson = id => {
   if (!id) { const gs = [...new Set(LESSONS.map(l => l.lang))];
@@ -695,14 +1220,14 @@ V.lesson = id => {
     if (S.hearts <= 0) return M.innerHTML = '<div class="card">No hearts left 💔 One regenerates every 60 seconds.</div>';
     if (i >= 10) return finish();
     const Q = L.qs[i]; left = 60;
-    M.innerHTML = `<div class="card"><div class="bar"><i style="width:${i * 10}%"></i></div><p>Question ${i + 1}/10 · ⏱ <b id="tm">60</b>s</p><h3>${Q.t.replace(/</g, '&lt;')}</h3><div id="ans"></div><pre id="out" hidden></pre></div>`;
+    M.innerHTML = `<div class="card"><div class="bar"><i style="width:${i * 10}%"></i></div><p>Question ${i + 1}/10 · ⏱ <b id="tm">60</b>s</p><h3>${Q.t}</h3><div id="ans"></div><pre id="out" hidden></pre></div>`;
     if (Q.code) {
       $('#ans').innerHTML = '<textarea id="src" rows="6"></textarea><button class="btn" id="sub">Run &amp; check</button>';
-      $('#sub').onclick = async () => { $('#sub').disabled = true; clearInterval(qTimer); const o = $('#out'); o.hidden = false; o.textContent = 'Running…'; const r = await run(Q.lang || 63, $('#src').value); o.textContent = r.out; settle(r.ok && r.stdout === Q.exp); };
+      $('#sub').onclick = async () => { clearInterval(qTimer); const o = $('#out'); o.hidden = false; o.textContent = 'Running…'; const r = await run(Q.lang || 63, $('#src').value); o.textContent = r.out; settle(r.ok && r.stdout === Q.exp); };
     } else Q.o.forEach((t, k) => { const b = document.createElement('button'); b.className = 'opt'; b.textContent = t; b.onclick = () => { clearInterval(qTimer); b.classList.add(k === Q.a ? 'ok' : 'bad'); settle(k === Q.a); }; $('#ans').appendChild(b); });
     qTimer = setInterval(() => { $('#tm').textContent = --left; if (left <= 0) { clearInterval(qTimer); settle(false); } }, 1000);
   }
-  async function settle(ok) { const card = M.firstElementChild; if (!card.isConnected) return; card.querySelectorAll('button').forEach(b => b.disabled = true); if (ok) { right++; S.xp += 10; } else lose(); await save(); setTimeout(() => { if (!card.isConnected) return; i++; ask(); }, 900); }
+  async function settle(ok) { if (ok) { right++; S.xp += 10; } else lose(); await save(); M.querySelectorAll('button').forEach(b => b.disabled = true); setTimeout(() => { i++; ask(); }, 900); }
   async function finish() { const pass = right >= 7; if (pass && !S.done[L.id]) { S.done[L.id] = 1; S.xp += L.xp; } await save();
     M.innerHTML = `<div class="card"><h2>${pass ? '🎉 Lesson complete!' : 'Keep practicing'}</h2><p>${right}/10 correct · ${S.xp} XP</p><a class="btn" href="#dashboard">Dashboard</a></div>`; }
 };
@@ -712,11 +1237,11 @@ V.playground = () => {
   <div id="ed"></div><textarea id="stdin" rows="2" placeholder="stdin (optional)"></textarea><iframe id="pv" sandbox="allow-scripts" hidden></iframe><pre id="out">Output appears here.</pre>
   <div class="card"><b>🤖 AI Tutor</b><input id="q" placeholder="Ask about your code…"><button class="btn" id="ask">Ask</button><p id="ans"></p></div>`;
   let t; $('#tb').onclick = () => { clearInterval(t); let s = $('#tm').value * 60; t = setInterval(() => { $('#td').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (--s < 0) { clearInterval(t); $('#td').textContent = "⏰ Time's up!"; } }, 1000); };
-  const start = make => {
-    if (!$('#ed')) return;
-    const ed = make({ value: '<h1>Hello CodeVerse</h1>\n<script>document.body.append(" JS works")<\/script>', language: 'html', theme: 'vs-dark', automaticLayout: true, minimap: { enabled: false } });
+  window.require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs' } });
+  window.require(['vs/editor/editor.main'], () => {
+    const ed = monaco.editor.create($('#ed'), { value: '<h1>Hello CodeVerse</h1>\n<script>document.body.append(" JS works")<\/script>', language: 'html', theme: 'vs-dark', automaticLayout: true, minimap: { enabled: false } });
     const L = $('#lang'), mode = () => ({ HTML: 'html', CSS: 'css' }[L.value] || (L.value.startsWith('JavaScript') ? 'javascript' : L.value.toLowerCase().replace('c#', 'csharp').replace('c++', 'cpp')));
-    L.onchange = () => { if (ed.getModel) monaco.editor.setModelLanguage(ed.getModel(), mode()); if (st[L.value]) ed.setValue(st[L.value]); };
+    L.onchange = () => { monaco.editor.setModelLanguage(ed.getModel(), mode()); if (st[L.value]) ed.setValue(st[L.value]); };
     $('#run').onclick = async () => {
       const w = web.includes(L.value); $('#pv').hidden = !w;
       if (w) { $('#pv').srcdoc = L.value === 'HTML' ? ed.getValue() : L.value === 'CSS' ? `<style>${ed.getValue()}</style><h1>Preview</h1><p>Styled text</p>` : `<script>${ed.getValue()}<\/script>`; $('#out').textContent = 'Live preview updated.'; return; }
@@ -742,11 +1267,7 @@ V.playground = () => {
         $('#ans').textContent = txt;
       } catch (e) { $('#ans').textContent = e.message; }
     };
-  };
-  const plain = () => start(o => { const t = document.createElement('textarea'); t.rows = 14; t.spellcheck = false; t.value = o.value; const box = $('#ed'); box.style.height = 'auto'; box.replaceChildren(t); return { getValue: () => t.value, setValue: v => t.value = v }; });
-  if (!window.require) return plain();
-  window.require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs' } });
-  window.require(['vs/editor/editor.main'], () => start(o => monaco.editor.create($('#ed'), o)), plain);
+  });
 };
 V.settings = () => {
   M.innerHTML = `<div class="card"><h2>Settings</h2><p>Keys are stored only in this browser (localStorage).</p>
@@ -803,6 +1324,5 @@ function route() {
   $('#nav').hidden = !user; (V[ok ? h : 'login'] || V.dashboard)(arg);
 }
 addEventListener('hashchange', route);
-try { await initFB(); route(); }
-catch (e) { console.error(e); M.innerHTML = '<div class="card"><h2>Can\'t connect to sign-in</h2><p>Check your internet connection, then try again.</p><button class="btn" onclick="location.reload()">Retry</button></div>'; }
+await initFB(); route();
 </script></body></html>
