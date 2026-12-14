@@ -12,6 +12,12 @@ nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 18px;ba
 textarea,select,input{background:var(--bg);color:var(--t);border:1px solid #374151;border-radius:8px;padding:8px;width:100%;font-family:monospace;margin:4px 0}
 pre{background:#000;padding:12px;border-radius:10px;overflow:auto;white-space:pre-wrap}#ed{height:50vh;border:1px solid #1f2937;border-radius:10px}iframe{width:100%;height:28vh;background:#fff;border:0;border-radius:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{width:auto}
+body{background:radial-gradient(900px 450px at 85% -10%,#8B5CF633,transparent),radial-gradient(700px 400px at -10% 5%,#06B6D422,transparent),var(--bg);background-attachment:fixed}
+nav{backdrop-filter:blur(10px);background:#111827dd;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}nav a{color:#cbd5e1;text-decoration:none;padding:6px 10px;border-radius:8px;font-size:.9rem}nav a:hover{background:#8B5CF622;color:#fff}
+.card{background:linear-gradient(160deg,#111827,#0f172a);border-radius:16px;animation:up .4s both}@keyframes up{from{opacity:0;transform:translateY(8px)}}
+.hero{padding:22px;border-radius:18px;margin:12px 0;background:linear-gradient(120deg,#8B5CF6,#3B82F6 60%,#06B6D4)}.hero h1{margin:0 0 4px;font-size:1.5rem}.hero p{margin:0;opacity:.92}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;background:#8B5CF622;color:#c4b5fd;font-size:.75rem}.pick{cursor:pointer}.pick.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 22px #06B6D433}
+.btn{box-shadow:0 4px 16px #8B5CF640}a.btn{color:#fff}h2,h3{margin:18px 0 8px}
 </style></head><body>
 <nav id="nav" hidden><span class="logo">&lt;/&gt; CodeVerse</span><a href="#dashboard">Dashboard</a><a href="#lesson">Lessons</a><a href="#career">Career</a><a href="#practice">Practice</a><a href="#playground">Playground</a><a href="#projects">Projects</a><a href="#profile">Profile</a><a href="#settings">Settings</a><span class="sp"></span><span id="hb"></span><a id="lo">Logout</a></nav>
 <div class="wrap" id="main">Loading…</div>
@@ -32,7 +38,7 @@ if (CFG.fb) C.fb = CFG.fb;
 if (CFG.j0url) { C.j0url = CFG.j0url; C.j0key = CFG.j0key; }
 if (CFG.gk) { C.gk = CFG.gk; C.gm = CFG.gm; C.prov = 'gemini'; }
 if (CFG.proxy) C.proxy = CFG.proxy;
-const LOCKED = !!(CFG.fb && (CFG.gk || CFG.proxy));   // when true, the Settings page is blocked for everyone
+const LOCKED = !!CFG.fb;   // when true, the Settings page is blocked for everyone
 if (LOCKED) document.querySelector('a[href="#settings"]')?.remove();
 const MAX = 15, REGEN = 60000;
 const def = () => ({ hearts: 15, heartsAt: Date.now(), xp: 0, streak: 0, lastDay: '', done: {}, career: '', name: 'Dev' });
@@ -52,7 +58,7 @@ async function save() {
 setInterval(() => { regen(); $('#hb').textContent = '❤ ' + S.hearts + '/15'; }, 1000);
 
 /* ---------- lessons (each lesson must have exactly 10 questions) ---------- */
-const q = (t, o, a) => ({ t, o, a });
+const q = (t, o, a) => ({ t, o: Array.isArray(o) ? o : o.split('|'), a });
 const LESSONS = [{ id: 'js-variables', title: 'JavaScript Variables', xp: 100,
   body: `<p>Variables store values. Use <code>let</code> for values that change and <code>const</code> for values that don't.</p><pre>let score = 10;\nconst name = "Ada";\nscore = score + 5;\nconsole.log(name, score);</pre><p>Types: string, number, boolean, null, undefined, object. Check with <code>typeof</code>.</p>`,
   qs: [q('Which keyword declares a constant?', ['let', 'const', 'var', 'def'], 1), q('Which can be reassigned?', ['const x=1', 'let x=1', 'Both', 'Neither'], 1),
@@ -73,11 +79,543 @@ LESSONS.push({ id: 'python-basics', title: 'Python Basics', xp: 100,
     q('List literal?', ['(1,2)', '[1,2]', '{1,2}', '<1,2>'], 1), q('Loop over a range?', ['foreach', 'for i in range(3)', 'loop 3', 'for(i=0;i<3)'], 1), q('3 ** 2 equals?', ['6', '9', '5', '32'], 1), q('Defines a function?', ['function f()', 'def f():', 'fn f()', 'func f'], 1),
     { code: 1, lang: 71, t: 'Print the sum of 4 and 6.', exp: '10' }, { code: 1, lang: 71, t: 'Print the word python in uppercase (use .upper()).', exp: 'PYTHON' }] });
 
+[['js-variables', 'JavaScript'], ['html-basics', 'HTML'], ['python-basics', 'Python']].forEach(([i, g]) => LESSONS.find(l => l.id === i).lang = g);
+LESSONS.push({ id: 'css-basics', lang: 'CSS', title: 'CSS Basics', xp: 100, body: '<p>CSS styles HTML.</p><pre>.box { color: white; background-color: #8B5CF6; padding: 12px; border-radius: 8px; }</pre><p>Use <code>.class</code> and <code>#id</code> selectors, flexbox with <code>display:flex</code>, and units like px and rem.</p>',
+  qs: [q('Property for text color?', 'color|font-color|text-color|fg', 0), q('Selector for a class named box?', '#box|.box|box|*box', 1), q('Selector for id main?', '.main|#main|main|@main', 1), q('Which sets space inside an element?', 'margin|padding|border|gap', 1), q('display value for flexbox?', 'block|inline|flex|table-flex', 2),
+    q('Property for background color?', 'bgcolor|background-color|color-bg|fill', 1), q('Unit relative to the root font size?', 'px|em|rem|pt', 2), q('Which makes text bold?', 'font-weight: bold|text-bold: on|font: strong|bold: true', 0), q('CSS comment syntax?', '// text|/* text */|<!-- text -->|# text', 1), q('Property to round corners?', 'corner|border-radius|round|radius-border', 1)] });
+LESSONS.push({ id: 'sql-basics', lang: 'SQL', title: 'SQL Basics', xp: 100, body: '<p>SQL talks to databases.</p><pre>SELECT name, age FROM users WHERE age > 18 ORDER BY name;\nINSERT INTO users (name, age) VALUES ("Ada", 30);</pre>',
+  qs: [q('Which command reads rows?', 'GET|SELECT|READ|FETCH', 1), q('Keyword to filter rows?', 'FILTER|WHERE|HAVING ONLY|IF', 1), q('Which adds a new row?', 'INSERT INTO|ADD ROW|PUSH|APPEND', 0), q('Which changes existing rows?', 'MODIFY|CHANGE|UPDATE|ALTER ROW', 2), q('Which removes rows?', 'DELETE|REMOVE|DROP ROW|ERASE', 0),
+    q('Which sorts results?', 'SORT BY|ORDER BY|GROUP BY|ARRANGE', 1), q('COUNT(*) returns?', 'Number of rows|Sum of values|First row|Column names', 0), q('Which combines tables?', 'MERGE|JOIN|UNITE|LINK', 1), q('A primary key is?', 'A unique row identifier|A password|Always the first column|A backup', 0), q('Which selects all columns?', 'SELECT ALL|SELECT *|SELECT #|GET *', 1)] });
+LESSONS.push({ id: 'java-basics', lang: 'Java', title: 'Java Basics', xp: 100, body: '<p>Java is strongly typed and compiled to bytecode.</p><pre>public class Main {\n  public static void main(String[] args) {\n    int x = 5;\n    System.out.println("Hello " + x);\n  }\n}</pre>',
+  qs: [q('Entry point method?', 'start()|main()|run()|init()', 1), q('Print a line?', 'System.out.println()|print()|console.log()|echo', 0), q('Which declares an integer?', 'int x = 5;|integer x = 5;|x = int 5;|num x = 5;', 0), q('Java source files end with?', '.jv|.java|.class only|.js', 1), q('Keyword to create an object?', 'make|new|create|object', 1),
+    q('How do you write a String literal?', 'In double quotes|In single quotes only|With backticks|With angle brackets', 0), q('Which compares two ints?', '=|==|:=|equals only', 1), q('Which is a loop?', 'repeat|for|loop 3|iterate', 1), q('Java is compiled to?', 'Bytecode|Python|HTML|Nothing', 0), q('Keyword for inheritance?', 'inherits|extends|from|derive', 1)] });
+LESSONS.push({ id: 'c-basics', lang: 'C', title: 'C Basics', xp: 100, body: '<p>C is fast and close to the machine.</p><pre>#include &lt;stdio.h&gt;\nint main() {\n  int n = 3;\n  printf("n = %d", n);\n  return 0;\n}</pre>',
+  qs: [q('Header for printf?', '<stdio.h>|<print.h>|<io.h>|<c.h>', 0), q('Entry function?', 'start|main|begin|run', 1), q('Print text?', 'printf()|print()|cout|echo', 0), q('Which declares an int?', 'int x;|x int;|integer x;|var x;', 0), q('Every statement ends with?', 'A period|A semicolon|A colon|Nothing', 1),
+    q('Pointer declaration symbol?', '&|*|#|@', 1), q('Address-of operator?', '*|&|@|%', 1), q('Which loops?', 'while|repeat|foreach|loop', 0), q('Array of 3 ints?', 'int a[3];|int a(3);|array a[3];|int[3] a;', 0), q('C code must be?', 'Compiled|Run by a browser|Rendered|Typed in HTML', 0)] });
+
+const L9 = (id, lang, title, body, qs) => LESSONS.push({ id, lang, title, xp: 100, body: body, qs: qs.map(x => Array.isArray(x) ? q(...x) : x) });
+L9('cpp-basics', 'C++', 'C++ Basics', '<p>C++ adds classes and a rich standard library to C.</p><pre>#include &lt;iostream&gt;\nint main() {\n  std::cout &lt;&lt; "Hello";\n}</pre>', [['Print to console?', 'print()|std::cout|echo|console.log', 1], ['Header for cout?', '<stdio.h>|<cout>|<iostream>|<io.h>', 2], ['Entry function?', 'start|main|run|begin', 1], ['Reference declaration?', 'int @r = x;|ref int r;|int &r = x;|int r& = x;', 2], ['Allocate on the heap?', 'make|new|alloc only|create', 1],
+  ['Dynamic array type?', 'array()|vec|list only|std::vector', 3], ['Scope resolution operator?', '->|::|.|=>', 1], ['Keyword for a class?', 'object|type|class|record', 2], ['Boolean values?', 'true and false|yes and no|1 and 2|on and off', 0], ['Single-line comment?', '# text|<!-- -->|// text|-- text', 2]]);
+L9('csharp-basics', 'C#', 'C# Basics', '<p>C# runs on .NET and is used for apps, games (Unity) and web.</p><pre>using System;\nclass Program {\n  static void Main() { Console.WriteLine("Hello"); }\n}</pre>', [['Print a line?', 'Console.WriteLine()|print()|echo|System.out.println()', 0], ['Entry method?', 'Start()|Main()|Run()|Init()', 1], ['Declare an int?', 'integer x = 1;|x: int = 1;|int x = 1;|num x = 1;', 2], ['Inferred type keyword?', 'auto|let|var|dyn', 2], ['String literals use?', 'Double quotes|Single quotes only|Backticks only|Brackets', 0],
+  ['File extension?', '.csharp|.cs|.c#|.net', 1], ['Inheritance syntax?', 'Colon: class B : A|extends|inherits|from', 0], ['Generic list type?', 'List<T>|Array<>|Vec|Items', 0], ['Runtime platform?', '.NET|Node|JVM|Rails', 0], ['Boolean type?', 'boolean|bool|bit|flag', 1]]);
+L9('php-basics', 'PHP', 'PHP Basics', '<p>PHP runs on the server and powers many websites.</p><pre>&lt;?php\n$name = "Ada";\necho "Hello " . $name;</pre>', [['PHP code starts with?', '<?php|<php>|<%|<?code', 0], ['Variables start with?', '@|$|#|&', 1], ['Print text?', 'echo|log|say|console.log', 0], ['Statements end with?', 'A period|A semicolon|A colon|Nothing', 1], ['Join strings with?', '+|&|.|,', 2],
+  ['Array literal?', '[1, 2, 3]|(1;2;3)|<1,2,3>|{1:2}', 0], ['File extension?', '.ph|.php|.pp|.html5', 1], ['PHP runs on?', 'The server|Only the browser|Only phones|Only GPUs', 0], ['Submitted form data is in?', '$_FORM|$_POST|$_DATA|$INPUT', 1], ['PHP comments?', '// text|# text|/* text */|All of these', 3]]);
+L9('kotlin-basics', 'Kotlin', 'Kotlin Basics', '<p>Kotlin is the modern language for Android.</p><pre>fun main() {\n  val name = "Ada"\n  var age = 20\n  println("$name $age")\n}</pre>', [['Immutable variable keyword?', 'var|val|let|mut', 1], ['Mutable variable keyword?', 'val|let|mut|var', 3], ['Function keyword?', 'def|func|fun|function', 2], ['Print a line?', 'echo|println()|System.out|say', 1], ['Nullable String type?', 'String!|?String|null String|String?', 3],
+  ['Official language for?', 'Windows only|Mac only|Android|Linux only', 2], ['String template?', '"Hi " + {name}|"Hi $name"|"Hi %name"|"Hi #name"', 1], ['Entry function?', 'start()|fun main()|void main|func main', 1], ['File extension?', '.kt|.kot|.kl|.ko', 0], ['Runs on the?', 'JVM|Browser only|GPU|Excel', 0]]);
+L9('swift-basics', 'Swift', 'Swift Basics', '<p>Swift builds apps for iPhone, iPad and Mac.</p><pre>let name = "Ada"\nvar age = 20\nprint(name, age)</pre>', [['Constant keyword?', 'var|let|const|val', 1], ['Variable keyword?', 'let|val|var|mut', 2], ['Function keyword?', 'func|fun|def|function', 0], ['Print a line?', 'echo|log()|print()|say', 2], ['Optional Int type?', 'Int?|Int!!|?Int|Int*', 0],
+  ['Created by?', 'Google|Apple|Microsoft|Oracle', 1], ['Safely unwrap an optional with?', 'if let|if maybe|unwrap only|when set', 0], ['Mainly used for apps on?', 'Apple platforms|Only Android|Only Linux|Only Windows', 0], ['File extension?', '.sw|.swift|.sf|.swf', 1], ['Array literal?', '(1,2,3)|{1,2,3}|[1, 2, 3]|<1,2,3>', 2]]);
+L9('go-basics', 'Go', 'Go Basics', '<p>Go is simple, fast and great for servers.</p><pre>package main\nimport "fmt"\nfunc main() {\n  fmt.Println("Hello")\n}</pre>', [['Entry function?', 'start()|main()|run()|go()', 1], ['Print a line?', 'fmt.Println()|print()|echo|console.log', 0], ['Function keyword?', 'def|func|fn|function', 1], ['Short variable declaration?', 'x = 5|var x := 5|x := 5|let x = 5', 2], ['Concurrency uses?', 'Threads only|Goroutines|Fibers only|Workers', 1],
+  ['File extension?', '.go|.gl|.golang|.g', 0], ['Main program package?', 'package app|package main|package go|package start', 1], ['Go has only one loop keyword:', 'while|for|loop|repeat', 1], ['Created by?', 'Google|Apple|Oracle|Meta', 0], ['Can a function return multiple values?', 'No|Yes|Only with arrays|Only in C', 1]]);
+L9('rust-basics', 'Rust', 'Rust Basics', '<p>Rust is fast and memory safe without a garbage collector.</p><pre>fn main() {\n  let mut x = 5;\n  x += 1;\n  println!("{}", x);\n}</pre>', [['Variables are immutable by default?', 'No|Yes|Only strings|Only ints', 1], ['Make a variable mutable?', 'let mut|var|mutable|let var', 0], ['Print a line?', 'println!|print()|echo|cout', 0], ['Function keyword?', 'def|func|fn|fun', 2], ['Memory is managed by?', 'Garbage collector|Ownership rules|Manual free only|Reference counting only', 1],
+  ['Package manager?', 'npm|pip|cargo|gem', 2], ['Borrow symbol?', '&|*|#|@', 0], ['File extension?', '.rs|.rust|.rt|.r', 0], ['Optional values use?', 'Maybe|Nullable|Option|Opt', 2], ['Entry function?', 'start|main|run|rust', 1]]);
+L9('ruby-basics', 'Ruby', 'Ruby Basics', '<p>Ruby is friendly and expressive.</p><pre>name = "Ada"\n3.times do |i|\n  puts "Hi #{name} #{i}"\nend</pre>', [['Print a line?', 'puts|echo|print line|say', 0], ['File extension?', '.ruby|.rb|.ru|.r', 1], ['Define a method?', 'function|fn|def|method', 2], ['End a block with?', 'fi|end|}|done', 1], ['Array literal?', '(1,2,3)|[1, 2, 3]|<1,2,3>|{1;2}', 1],
+  ['Everything in Ruby is?', 'A function|An object|A string|A pointer', 1], ['Popular web framework?', 'Rails|Django|Laravel|Spring', 0], ['String interpolation?', '"Hi #{name}"|"Hi $name"|"Hi {name}"|"Hi %name"', 0], ['Comment starts with?', '//|#|--|/*', 1], ['Package manager?', 'npm|pip|gem|cargo', 2]]);
+L9('dart-basics', 'Dart', 'Dart Basics', '<p>Dart powers Flutter apps for phones, web and desktop.</p><pre>void main() {\n  var name = "Ada";\n  print("Hi $name");\n}</pre>', [['Entry function?', 'start()|main()|run()|dart()', 1], ['Print a line?', 'print()|echo|System.out|puts', 0], ['Framework for apps?', 'React|Flutter|Angular|Vue', 1], ['Inferred variable keyword?', 'let|var|auto|dim', 1], ['Nullable int type?', 'int?|int!!|?int|nullable int', 0],
+  ['Constant keyword?', 'define|fixed|const|immut', 2], ['String interpolation?', '"Hi {name}"|"Hi $name"|"Hi %name"|"Hi #name"', 1], ['File extension?', '.dt|.dart|.da|.drt', 1], ['Created by?', 'Apple|Google|Oracle|Mozilla', 1], ['List literal?', '[1, 2, 3]|(1,2,3)|<1,2,3>|{1;2;3}', 0]]);
+
+L9('js-functions', 'JavaScript', 'JavaScript Loops and Functions', '<p>Loops repeat code and functions package it.</p><pre>function add(a, b) { return a + b; }\nfor (let i = 1; i <= 3; i++) console.log(add(i, 1));\nconst sq = n => n * n;</pre>', [['Keyword to define a function?', 'def|function|fn|func', 1], ['Arrow function syntax?', '(a) -> a|(a) => a|fn(a) a|lambda a: a', 1], ['Which loop repeats while a condition is true?', 'for each|while|repeat|loop', 1], ['for (let i=0;i<3;i++) runs how many times?', '2|3|4|forever', 1], ['What does return do?', 'Prints a value|Sends a value back|Ends the page|Loops again', 1],
+  ['Which loop goes over array values?', 'for...of|for...in only|foreach()|loop...of', 0], ['break does what?', 'Skips one pass|Exits the loop|Restarts the loop|Pauses 1s', 1], ['continue does what?', 'Exits the loop|Skips to the next pass|Stops the program|Repeats the pass', 1],
+  { code: 1, t: 'Print the numbers 1 to 3, each on its own line, using a loop.', exp: '1\n2\n3' }, { code: 1, t: 'Write a function add(a, b) and print add(2, 5).', exp: '7' }]);
+L9('python-functions', 'Python', 'Python Loops and Functions', '<p>Python uses indentation for blocks.</p><pre>def double(n):\n    return n * 2\nfor i in range(3):\n    print(double(i))</pre>', [['Define a function?', 'function f()|def f():|fn f()|func f', 1], ['range(3) gives?', '1,2,3|0,1,2|0,1,2,3|3', 1], ['Which loop runs while true?', 'while|until|repeat|loop', 0], ['Loop over list items?', 'for x in items:|foreach x in items|for (x of items)|loop items', 0], ['What does return do?', 'Prints|Sends a value back|Imports|Loops', 1],
+  ['Default argument syntax?', 'def f(a=1)|def f(a:1)|def f(a->1)|def f(default a)', 0], ['Which skips to the next pass?', 'next|skip|continue|pass', 2], ['Indentation in Python?', 'Is optional|Defines blocks|Is only style|Is ignored', 1],
+  { code: 1, lang: 71, t: 'Print the numbers 1 to 3 on separate lines using a loop.', exp: '1\n2\n3' }, { code: 1, lang: 71, t: 'Write a function double(n) and print double(21).', exp: '42' }]);
+L9('java-methods', 'Java', 'Java Loops and Methods', '<p>Methods live inside classes.</p><pre>static int add(int a, int b) { return a + b; }\nfor (int i = 0; i &lt; 3; i++) System.out.println(add(i, 1));</pre>', [['A method that returns nothing uses?', 'null|void|none|empty', 1], ['Which loop has init; condition; update?', 'for|while|do|foreach', 0], ['Enhanced for loop syntax?', 'for (int x : arr)|for x in arr|foreach (x in arr)|for (x of arr)', 0], ['Method call syntax?', 'call add(1,2)|add(1, 2)|add[1,2]|add<1,2>', 1], ['static means?', 'Belongs to the class|Cannot change|Is private|Runs once', 0],
+  ['Return type for whole numbers?', 'string|void|int|bool', 2], ['do-while checks its condition?', 'Before the body|After the body|Never|Randomly', 1], ['Which exits a loop?', 'exit|break|stop|end', 1], ['Array length property?', 'size()|length|count|len()', 1], ['Declare a method taking an int?', 'void f(int x)|f(int x) void|def f(int x)|function f(int x)', 0]]);
+L9('c-functions', 'C', 'C Loops and Functions', '<p>Functions are declared with a return type.</p><pre>int add(int a, int b) { return a + b; }\nfor (int i = 0; i &lt; 3; i++) printf("%d ", add(i, 1));</pre>', [['Function returning int?', 'f() int|def f()|int f()|fn f()', 2], ['Loop with init; condition; update?', 'while|for|do|repeat', 1], ['Which loop runs at least once?', 'for|while|do-while|repeat', 2], ['Exit a loop early?', 'break|stop|exit loop|end', 0], ['void means?', 'Returns nothing|Returns zero|Returns text|Returns a pointer', 0],
+  ['Pass by pointer uses?', '&|*|@|#', 1], ['A function prototype is?', 'A declaration before use|A loop|A variable|A comment', 0], ['Array index starts at?', '1|0|-1|2', 1], ['return 0 in main means?', 'Success|Failure|Loop|Skip', 0], ['sizeof gives?', 'Size in bytes|String length|Array count only|A memory address', 0]]);
+L9('cpp-functions', 'C++', 'C++ Loops and Functions', '<p>Modern C++ has range loops and lambdas.</p><pre>int sq(int n) { return n * n; }\nfor (auto x : v) std::cout &lt;&lt; sq(x);</pre>', [['Range-based for?', 'for (auto x : v)|for x in v|foreach x in v|for (x of v)', 0], ['Function overloading means?', 'Same name, different parameters|Same parameters, different names|A function calling itself|Hiding a function', 0], ['Default parameter?', 'void f(int a = 1)|void f(int a: 1)|void f(a -> 1)|def f(a=1)', 0], ['Pass by reference?', 'void f(ref a)|void f(int &a)|void f(@a)|void f(int a&)', 1], ['auto does?', 'Makes it constant|Deduces the type|Allocates memory|Loops', 1],
+  ['A lambda starts with?', '()|[]|{}|<>', 1], ['Loop that checks first?', 'do-while|while|goto|switch', 1], ['Return type for no value?', 'null|void|none|empty', 1], ['Vector size?', 'v.size()|v.length|len(v)|count(v)', 0], ['inline suggests?', 'Expanding the call|Looping|Deleting|Hiding', 0]]);
+L9('sql-joins', 'SQL', 'SQL Joins and Aggregates', '<p>Combine tables and summarize rows.</p><pre>SELECT c.name, COUNT(o.id) AS orders\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.name;</pre>', [['Which keeps only matching rows from both tables?', 'INNER JOIN|CROSS JOIN|OUTER only|LEFT only', 0], ['LEFT JOIN keeps?', 'Only matches|All rows from the left table|All from the right|Nothing', 1], ['Which counts rows?', 'COUNT(*)|SUM(*)|TOTAL()|ROWS()', 0], ['Average function?', 'MEAN|AVG|AVERAGE()|MID', 1], ['GROUP BY does?', 'Groups rows for aggregates|Sorts|Deletes|Joins', 0],
+  ['HAVING filters?', 'Single rows only|Groups after GROUP BY|Columns|Tables', 1], ['Highest value?', 'TOP()|MAX()|BIG()|HIGH()', 1], ['Limit result rows?', 'STOP|LIMIT|MAXROWS|CUT', 1], ['DISTINCT does?', 'Removes duplicates|Sorts|Counts|Joins', 0], ['Rename a column with?', 'IS|AS|LIKE|TO', 1]]);
+
+L9('csharp-functions', 'C#', 'C# Loops and Methods', '<p>C# methods live in classes.</p><pre>static int Add(int a, int b) =&gt; a + b;\nforeach (var x in list) Console.WriteLine(Add(x, 1));</pre>', [['A method that returns nothing uses?', 'null|void|none|empty', 1], ['Loop over a collection?', 'foreach|for each|loop in|each', 0], ['The for loop has?', 'condition only|init; condition; update|start..end|each item', 1], ['Which exits a loop?', 'exit|stop|break|end', 2], ['Method with an int parameter?', 'void F(int x)|F(int x) void|def F(int x)|func F(x)', 0],
+  ['Return a value with?', 'give|return|yield only|send', 1], ['Expression-bodied method uses?', '->|=>|::|:=', 1], ['A while loop runs?', 'Once|While the condition is true|Never|Always forever', 1], ['continue does?', 'Exits the loop|Skips to the next pass|Stops the program|Restarts', 1], ['Optional parameter?', 'int x?|int x = 1|x: 1|optional int x', 1]]);
+L9('php-functions', 'PHP', 'PHP Loops and Functions', '<p>Functions and loops in PHP.</p><pre>function add($a, $b) { return $a + $b; }\nforeach ([1, 2, 3] as $x) echo add($x, 1);</pre>', [['Define a function?', 'def f()|function f()|fn f|func f()', 1], ['foreach syntax?', 'foreach ($a as $x)|for each $a|foreach $x of $a|loop $a', 0], ['A for loop?', 'for i in 0..3|for ($i = 0; $i < 3; $i++)|for (i = 0; i < 3)|loop 3', 1], ['Return a value?', 'give|return|send|out', 1], ['Count array items?', 'len()|count()|size|length', 1],
+  ['Break out of a loop?', 'exit loop|break|stop|end', 1], ['Default parameter?', 'function f($a = 1)|function f($a: 1)|function f(a->1)|def f($a=1)', 0], ['A while loop?', 'while x < 3:|loop while|while ($x < 3)|until', 2], ['Variables inside a function are?', 'Global|Local|Shared|Constant', 1], ['Print text and a number?', 'echo "n: " . $n;|print n|echo n + text|say n', 0]]);
+L9('kotlin-functions', 'Kotlin', 'Kotlin Loops and Functions', '<p>Kotlin loops and functions are concise.</p><pre>fun add(a: Int, b: Int) = a + b\nfor (i in 1..3) println(add(i, 1))</pre>', [['Range loop 1 to 3?', 'for i = 1 to 3|for (i in 1..3)|loop 1-3|each 1..3', 1], ['Function keyword?', 'def|fun|func|fn', 1], ['Return type syntax?', 'int fun f()|fun f(): Int|fun Int f()|fun f -> Int', 1], ['Default argument?', 'fun f(a = Int 1)|fun f(a ?: 1)|fun f(a: Int = 1)|fun f(a := 1)', 2], ['Single-expression function uses?', '=>|->|=|::', 2],
+  ['Lambda syntax?', '{ x -> x * 2 }|(x) => x*2|lambda x: x|fn x -> x', 0], ['A while loop?', 'loop x < 3|while (x < 3)|until x|do x', 1], ['Exit a loop?', 'stop|exit|break|end', 2], ['Iterate a list?', 'foreach x in list|each list|for (x in list)|for x of list', 2], ['A function with no result returns?', 'void only|Unit|null|None', 1]]);
+L9('swift-functions', 'Swift', 'Swift Loops and Functions', '<p>Swift loops and functions.</p><pre>func add(_ a: Int, _ b: Int) -> Int { a + b }\nfor i in 1...3 { print(add(i, 1)) }</pre>', [['Function keyword?', 'fun|func|def|fn', 1], ['Range loop?', 'for i in 1...3|for (i=1;i<4)|foreach 1..3|loop 1...3', 0], ['Return type syntax?', 'func f() : Int|func f() -> Int|Int func f()|func f() => Int', 1], ['Argument labels?', 'Are ignored|Are part of the call|Are comments|Are errors', 1], ['A while loop?', 'loop x < 3|until x|while x < 3|do x', 2],
+  ['repeat-while checks its condition?', 'Before the body|After the body|Never|Twice', 1], ['Exit a loop?', 'exit|break|stop|end', 1], ['Closure syntax?', '{ x in x * 2 }|(x) => x*2|lambda x|fn x', 0], ['Loop over array a?', 'foreach x in a|each a|for x in a|a.loop', 2], ['A function returning nothing has type?', 'None|null|Void|Empty', 2]]);
+L9('go-functions', 'Go', 'Go Loops and Functions', '<p>Go has one loop keyword and multi-value returns.</p><pre>func add(a, b int) int { return a + b }\nfor i := 1; i &lt;= 3; i++ { fmt.Println(add(i, 1)) }</pre>', [['Go loop keyword?', 'while|for|loop|repeat', 1], ['Function with two int params?', 'def f(a, b)|func f(a, b int)|fn f(a, b)|function f(a b)', 1], ['Return multiple values?', 'func f() int, error|func f() [int, error]|func f() (int, error)|func f() -> (int, error)', 2], ['range does?', 'Creates a thread|Iterates over items|Imports|Sorts', 1], ['defer does?', 'Skips the line|Starts a goroutine|Runs after the function returns|Exits the loop', 2],
+  ['Exit a loop?', 'exit|break|stop|end', 1], ['Anonymous function?', 'lambda|func() { ... }|=> {}|fn()', 1], ['Print with format?', 'print.f|fmt.Printf|fmt.Format|printf only', 1], ['Skip to the next pass?', 'next|continue|skip|pass', 1], ['A while-style loop?', 'while cond { }|for cond { }|loop cond|until cond', 1]]);
+L9('rust-functions', 'Rust', 'Rust Loops and Functions', '<p>Rust functions return the last expression.</p><pre>fn add(a: i32, b: i32) -> i32 { a + b }\nfor i in 0..3 { println!("{}", add(i, 1)); }</pre>', [['Function keyword?', 'def|fn|func|fun', 1], ['0..3 includes?', '0,1,2,3|1,2,3|0,1,2|3', 2], ['Infinite loop keyword?', 'forever|loop|while true only|repeat', 1], ['Return type syntax?', 'fn f() : i32|fn f() => i32|fn f() -> i32|i32 fn f()', 2], ['A last expression without a semicolon?', 'Is ignored|Is returned|Is an error|Is printed', 1],
+  ['Iterate a vec v?', 'foreach x in v|each v|for (x of v)|for x in &v', 3], ['Exit a loop?', 'exit|break|stop|end', 1], ['Closure syntax?', '|x| x * 2|(x) => x|lambda x|fn x', 0], ['Print formatted?', 'print(x)|println!("{}", x)|cout << x|echo x', 1], ['A while loop?', 'while x < 3 {}|loop while|until|do while', 0]]);
+L9('ruby-functions', 'Ruby', 'Ruby Loops and Methods', '<p>Ruby methods and blocks.</p><pre>def add(a, b)\n  a + b\nend\n3.times { |i| puts add(i, 1) }</pre>', [['Loop 3 times?', 'loop 3|3.times do|for 3|repeat 3', 1], ['Define a method?', 'function|def|fn|method', 1], ['Implicit return?', 'Needs return always|Returns nil always|Last expression is returned|Returns 0', 2], ['Iterate an array?', 'foreach a|a.each|for each a|a.loop', 1], ['Exit a loop?', 'exit|break|stop|end', 1],
+  ['Skip to the next pass?', 'skip|continue|next|pass', 2], ['A while loop?', 'while x < 3|loop while|until only|do x', 0], ['Default argument?', 'def f(a: 1)|def f(a = 1)|def f(a -> 1)|def f(default a)', 1], ['A block is?', 'A variable|Code passed to a method|A class|A comment', 1], ['Print a line?', 'echo|say|puts|log', 2]]);
+L9('dart-functions', 'Dart', 'Dart Loops and Functions', '<p>Dart functions are typed and concise.</p><pre>int add(int a, int b) =&gt; a + b;\nfor (var i = 1; i &lt;= 3; i++) print(add(i, 1));</pre>', [['Function with a return type?', 'def add(a, b)|int add(int a, int b)|fn add(a, b)|function add', 1], ['Arrow function?', 'int f() -> 1;|int f() => 1;|f => 1|lambda', 1], ['for-in loop?', 'foreach x in list|for (var x in list)|for x of list|each list', 1], ['Named parameters use?', '[ ]|{ }|( )|< >', 1], ['Optional positional parameters use?', '{ }|[ ]|( )|< >', 1],
+  ['Exit a loop?', 'exit|stop|break|end', 2], ['A while loop?', 'while (x < 3)|loop while|until|do x', 0], ['A void function returns?', '0|Nothing|null always|false', 1], ['forEach on a list?', 'forEach list|list.each|list.forEach(print)|loop list', 2], ['Anonymous function?', 'lambda x|(x) => x * 2|fn x|-> x', 1]]);
+
+L9('html-forms', 'HTML', 'HTML Forms and Tables', '<p>Forms collect input and tables show data.</p><pre>&lt;form method="post"&gt;\n  &lt;label&gt;Name &lt;input type="text" required&gt;&lt;/label&gt;\n  &lt;input type="submit"&gt;\n&lt;/form&gt;</pre>', [['Tag for a form?', '<form>|<input-form>|<submit>|<fields>', 0], ['A text field?', '<textfield>|<input type="text">|<text>|<input text>', 1], ['Which labels an input?', '<name>|<label>|<tag>|<caption>', 1], ['Attribute that sets how data is sent?', 'send|type|method|go', 2], ['A submit button?', '<send>|<go>|<input type="submit">|<input type="go">', 2],
+  ['Table row tag?', '<td>|<tr>|<th>|<row>', 1], ['Table cell tag?', '<tr>|<cell>|<td>|<col>', 2], ['Table header cell?', '<head>|<th>|<tt>|<header>', 1], ['Required field attribute?', 'must|needed|required|force', 2], ['Dropdown tag?', '<dropdown>|<select>|<list>|<pick>', 1]]);
+L9('css-layout', 'CSS', 'CSS Flexbox and Grid', '<p>Flexbox and grid lay out pages.</p><pre>.row { display: flex; gap: 12px; justify-content: space-between; }\n.cards { display: grid; grid-template-columns: repeat(3, 1fr); }</pre>', [['Enable flexbox?', 'flex: on|layout: flex|display: flex|position: flex', 2], ['Space items along the main axis?', 'align-text|justify-content|flex-space|gap-main', 1], ['Cross-axis alignment?', 'vertical|flex-cross|align-items|justify-items only', 2], ['Enable grid?', 'grid: on|display: grid|layout: grid|columns: grid', 1], ['Gap between items?', 'space|between|gap|margin-all', 2],
+  ['Three equal grid columns?', 'columns: 3|grid-template-columns: repeat(3, 1fr)|grid-cols: 3|grid: 3x', 1], ['A flex column?', 'flex: vertical|direction: down|flex-direction: column|column: flex', 2], ['Wrap flex items?', 'wrap: on|flex-wrap: wrap|flex: wrap-on|overflow: wrap', 1], ['A media query is for?', 'Animations|Fonts|Responsive design|Images', 2], ['Center text?', 'align: middle|center: text|text-align: center|text: center', 2]]);
+L9('js-objects', 'JavaScript', 'JavaScript Arrays and Objects', '<p>Arrays hold lists and objects hold named values.</p><pre>const nums = [1, 2, 3];\nnums.push(4);\nconst user = { name: "Ada", age: 30 };\nconsole.log(nums.length, user.name);</pre>', [['Create an array?', '[1, 2, 3]|(1, 2, 3)|<1, 2, 3>|array 1 2 3', 0], ['Array length?', 'arr.size|arr.length|length(arr)|arr.count', 1], ['Add to the end?', 'arr.add(x)|arr.append(x)|arr.push(x)|arr.end(x)', 2], ['An object literal?', '[name = Ada]|{ name: "Ada" }|(name: Ada)|<name Ada>', 1], ['Read a property?', 'obj->name|obj::name|obj.name|obj[name:]', 2],
+  ['Which transforms each item?', 'filter|map|find|forEach only', 1], ['Which keeps matching items?', 'map|filter|push|join', 1], ['Index of the first item?', '1|0|-1|first', 1],
+  { code: 1, t: 'Print the length of the array [4, 5, 6].', exp: '3' }, { code: 1, t: 'Print the name property of the object {name: "Ada"}.', exp: 'Ada' }]);
+L9('python-collections', 'Python', 'Python Lists and Dictionaries', '<p>Lists hold ordered items and dicts map keys to values.</p><pre>nums = [1, 2, 3]\nnums.append(4)\nuser = {"name": "Ada"}\nprint(len(nums), user["name"])</pre>', [['List literal?', '[1, 2]|(1, 2)|{1, 2}|<1, 2>', 0], ['Dict literal?', '["a": 1]|{"a": 1}|("a" = 1)|<a: 1>', 1], ['Add to a list?', 'push|add|append|insert only', 2], ['Length?', 'size()|len()|count()|length', 1], ['Read a dict value?', 'd->a|d::a|d["a"]|d.get only', 2],
+  ['First two items of a?', 'a[2:]|a[:2]|a(0,2)|a.first(2)', 1], ['List comprehension?', '[x*2 for x in a]|(x*2 in a)|map x a|for x*2 a', 0], ['Tuples are?', 'Mutable|Immutable|Dicts|Sets', 1],
+  { code: 1, lang: 71, t: 'Print the length of the list [4, 5, 6].', exp: '3' }, { code: 1, lang: 71, t: 'Print the value for key "a" in the dict {"a": 7}.', exp: '7' }]);
+L9('java-classes', 'Java', 'Java Arrays and Classes', '<p>Classes bundle data and behavior.</p><pre>class Dog {\n  private String name;\n  Dog(String name) { this.name = name; }\n}\nDog d = new Dog("Rex");</pre>', [['Declare an int array of 3?', 'int a(3);|int[] a = new int[3];|array a[3];|int a = [3];', 1], ['Class keyword?', 'object|struct|class|type', 2], ['A constructor is named?', 'init|Same as the class|new|create', 1], ['this refers to?', 'Parent class|Static class|Current object|Nothing', 2], ['Hide a field with?', 'hidden|private|secret|local', 1],
+  ['Create an object?', 'Dog d = Dog();|new d Dog;|Dog d = new Dog();|d = Dog.new', 2], ['Overriding requires?', 'A different class|The same method signature in a subclass|Static only|Private only', 1], ['ArrayList is?', 'A resizable list|A fixed array|A map|A string', 0], ['An interface is?', 'A loop|A package|A contract of methods|A variable', 2], ['A bad array index throws?', 'NullError|ArrayIndexOutOfBoundsException|TypeError|RangeError', 1]]);
+L9('cpp-classes', 'C++', 'C++ Vectors and Classes', '<p>Vectors grow automatically and classes model things.</p><pre>#include &lt;vector&gt;\nclass Dog { public: Dog(int a) : age(a) {} int age; };\nstd::vector&lt;int&gt; v = {1, 2};\nv.push_back(3);</pre>', [['Include for vector?', '<array>|<vector>|<list>|<vec>', 1], ['Add to a vector?', 'v.add(x)|v.append(x)|v.push_back(x)|v.push(x)', 2], ['Default access in a class?', 'public|private|protected|global', 1], ['A constructor is named?', 'init|Same as the class|new|create', 1], ['Destructor symbol?', '!|~|#|^', 1],
+  ['A smart pointer?', 'std::safe_ptr|std::auto|std::unique_ptr|std::ptr', 2], ['Create an object?', 'new d Dog;|d = Dog.new|Dog d;|object Dog d', 2], ['Member access through a pointer?', '::|->|.|=>', 1], ['virtual enables?', 'Looping|Constants|Polymorphism|Namespaces', 2], ['const after a method means?', 'It does not modify the object|It runs once|It is private|It is static', 0]]);
+
+L9('c-arrays', 'C', 'C Arrays and Strings', '<p>Strings are char arrays that end with a null character.</p><pre>char s[] = "hi";\nint a[5] = {1, 2, 3};\nint *p = malloc(10 * sizeof(int));\nfree(p);</pre>', [['Declare a string?', 'string s;|char s[10];|str s;|text s;', 1], ['C strings end with?', 'A newline|A space|A null character|Nothing', 2], ['Length of a string?', 'len|length|strlen|size', 2], ['Copy a string?', 'copy|cp|strcpy|strdup only', 2], ['Array of size 5, last index?', '5|4|6|0', 1],
+  ['An array name is a pointer to?', '&&a|a.start|Its first element|*a.end', 2], ['Struct keyword?', 'class|struct|record|type', 1], ['Allocate memory?', 'alloc|new|malloc|mem', 2], ['Free memory with?', 'delete|free|release|drop', 1], ['scanf is used to?', 'Output text|Read input|Open files only|Sleep', 1]]);
+L9('csharp-classes', 'C#', 'C# Classes and Lists', '<p>Classes group data and behavior.</p><pre>class Dog { public string Name { get; set; } }\nvar d = new Dog { Name = "Rex" };\nvar list = new List&lt;int&gt;();\nlist.Add(3);</pre>', [['Class keyword?', 'object|class|struct only|type', 1], ['A property?', 'prop Age|int Age()|public int Age { get; set; }|var Age =>', 2], ['Create an object?', 'Dog.make()|make Dog|new Dog()|Dog()', 2], ['Generic list type?', 'Array<int>|List<int>|Vec<int>|Items<int>', 1], ['Add to a list?', 'Push|Append|Add|Insert only', 2],
+  ['Inheritance?', 'class B extends A|class B : A|class B from A|class B <- A', 1], ['Hide members with?', 'hidden|private|secret|local', 1], ['Dictionary type?', 'Map<K,V> only|Hash|Dictionary<K,V>|Table', 2], ['LINQ is for?', 'Drawing|Querying collections|Networking only|Building UI', 1], ['A constructor is named?', 'init|new|Same as the class|ctor', 2]]);
+L9('php-arrays', 'PHP', 'PHP Arrays and Forms', '<p>PHP arrays and form data.</p><pre>$user = ["name" => "Ada"];\n$user["age"] = 30;\nforeach ($user as $k => $v) echo "$k=$v";\n$x = $_POST["x"];</pre>', [['Associative array?', '{"a": 1}|["a" => 1]|("a" = 1)|<a: 1>', 1], ['Add an item?', '$a.push(5)|add($a, 5)|$a[] = 5;|$a << 5', 2], ['Count items?', 'len()|count()|size|length', 1], ['Form post value?', '$POST.x|$_FORM("x")|post("x")|$_POST["x"]', 3], ['Class keyword?', 'object|class|struct|type', 1],
+  ['Create an object?', 'Dog.new|make Dog|new Dog()|Dog()', 2], ['Access a property?', '$obj.name|$obj->name|$obj::name|$obj[name]', 1], ['Escape output against XSS?', 'trim()|strlen()|htmlspecialchars()|count()', 2], ['Loop key and value?', 'for k,v in a|foreach ($a as $k => $v)|each a|loop a', 1], ['Include another file?', 'import|include|use file|load', 1]]);
+L9('kotlin-classes', 'Kotlin', 'Kotlin Classes and Collections', '<p>Kotlin classes are short and final by default.</p><pre>data class Dog(val name: String)\nval d = Dog("Rex")\nval xs = listOf(1, 2, 3).filter { it > 1 }\nval m = mapOf("a" to 1)</pre>', [['Class keyword?', 'struct|class|type|object only', 1], ['A data class is declared with?', 'record|struct|data class|dataclass()', 2], ['A primary constructor?', 'new Dog|class Dog(val name: String)|Dog.make|class Dog { init }', 1], ['Immutable list?', '[1,2]|array()|listOf()|List.new', 2], ['Mutable list?', 'list.mut|mutableListOf()|var []|MutableList.new', 1],
+  ['Map literal?', '{"a": 1}|map("a")|Map.of()|mapOf("a" to 1)', 3], ['filter does?', 'Sorts|Keeps matching items|Joins|Deletes the list', 1], ['Inheritance?', 'class B extends A|class B from A|class B : A()|class B <- A', 2], ['Classes are final by?', 'Never|Default|Only data|Only interfaces', 1], ['Safe call operator?', '!!|?.|::|->', 1]]);
+L9('swift-structs', 'Swift', 'Swift Structs and Arrays', '<p>Structs are value types and classes are reference types.</p><pre>struct Dog { var name: String }\nvar d = Dog(name: "Rex")\nvar a = [1, 2, 3]\na.append(4)</pre>', [['Struct keyword?', 'record|struct|data|type', 1], ['Structs are?', 'Reference types|Pointers|Value types|Strings', 2], ['Classes are?', 'Value types|Reference types|Constants|Enums', 1], ['Array literal?', '[1, 2, 3]|(1, 2, 3)|{1, 2, 3}|<1, 2, 3>', 0], ['Add to an array?', 'push|add|append|insert only', 2],
+  ['Dictionary literal?', '{"a": 1}|["a": 1]|("a" = 1)|<a: 1>', 1], ['Initializer name?', 'new|constructor|init|create', 2], ['A protocol is?', 'A loop|A set of requirements|A file|A color', 1], ['map does?', 'Transforms each item|Deletes items|Sorts only|Prints', 0], ['Optional chaining?', 'a::b|a->b|a?.b|a!.b only', 2]]);
+L9('go-structs', 'Go', 'Go Slices and Structs', '<p>Slices and structs are Go core data types.</p><pre>type Dog struct { Name string }\nd := Dog{Name: "Rex"}\ns := []int{1, 2}\ns = append(s, 3)\nm := map[string]int{"a": 1}</pre>', [['Struct definition?', 'class Dog { }|type Dog struct { }|struct Dog { }|def Dog', 1], ['Slice literal?', 'int[]{1, 2}|[1, 2]|[]int{1, 2}|list(1, 2)', 2], ['Append to a slice?', 's.add(x)|append(s, x)|s.push(x)|s += x', 1], ['Map literal?', 'dict()|Map<string,int>|{string: int}|map[string]int{}', 3], ['Methods attach with?', 'this|self|A receiver|extends', 2],
+  ['len gives?', 'The capacity only|The length|A pointer|Nothing', 1], ['Address-of operator?', '*|&|@|%', 1], ['An interface is satisfied by?', 'Declaring implements|Extending|Having the methods|Importing', 2], ['Errors are handled by?', 'try/catch only|Returning error values|Ignoring them|Exceptions only', 1], ['Exported names start with?', 'A capital letter|An underscore|A dollar|A number', 0]]);
+L9('rust-structs', 'Rust', 'Rust Structs and Vectors', '<p>Structs, enums and vectors.</p><pre>struct Dog { name: String }\nimpl Dog { fn bark(&amp;self) {} }\nlet mut v = vec![1, 2];\nv.push(3);</pre>', [['Struct definition?', 'class Dog { }|struct Dog { }|type Dog = {}|def Dog', 1], ['Vector macro?', '[1, 2]|Vec(1, 2)|vec![1, 2]|list![1, 2]', 2], ['Add to a vec?', 'add|push|append only|insert only', 1], ['Methods go in?', 'class body|trait only|impl block|mod only', 2], ['Option has?', 'Yes and No|Some and None|True and False|Ok and Err', 1],
+  ['Result has?', 'Some and None|Pass and Fail|Ok and Err|True and False', 2], ['derive(Debug) lets you?', 'Run faster|Print with {:?}|Free memory|Borrow', 1], ['String vs &str?', 'They are identical|&str is growable|String is owned|String is a number', 2], ['Traits are like?', 'Loops|Interfaces|Files|Variables', 1], ['The ? operator?', 'Propagates errors|Divides|Declares|Imports', 0]]);
+L9('ruby-classes', 'Ruby', 'Ruby Classes and Hashes', '<p>Classes and hashes in Ruby.</p><pre>class Dog\n  attr_accessor :name\n  def initialize(name); @name = name; end\nend\nd = Dog.new("Rex")\nh = { "a" =&gt; 1 }</pre>', [['Class keyword?', 'object|class|struct only|type', 1], ['The constructor method?', 'new|init|initialize|constructor', 2], ['Instance variable prefix?', '$|@|#|&', 1], ['Hash literal?', '["a": 1]|{ "a" => 1 }|("a" = 1)|<a 1>', 1], ['Add to an array?', 'add|put|push|insert only', 2],
+  ['Inheritance?', 'class B extends A|class B < A|class B : A|class B from A', 1], ['attr_accessor makes?', 'A loop|A constant|A getter and setter|A file', 2], ['map does?', 'Deletes|Transforms each item|Sorts only|Prints', 1], ['Create an object?', 'new Dog|Dog()|Dog.new|make Dog', 2], ['Symbols look like?', ':name|#name|$name|%name', 0]]);
+L9('dart-classes', 'Dart', 'Dart Classes and Lists', '<p>Dart classes and collections.</p><pre>class Dog {\n  final String name;\n  Dog(this.name);\n}\nvar d = Dog("Rex");\nvar xs = [1, 2]..add(3);</pre>', [['Class keyword?', 'object|struct|class|type', 2], ['A constructor?', 'new Dog|Dog(this.name);|init Dog|Dog.make', 1], ['List literal?', '(1, 2)|<1, 2>|[1, 2]|{1; 2}', 2], ['Map literal?', '["a": 1]|{"a": 1}|("a" = 1)|<a 1>', 1], ['Add to a list?', 'push|add|append|put', 1],
+  ['Inheritance?', 'inherits|from|extends|derive', 2], ['Private members start with?', '#|_|$|@', 1], ['async functions return?', 'Promise|Task|Future|Async', 2], ['Widgets belong to?', 'Rails|Flutter|Spring|Django', 1], ['final means?', 'Set once|Never used|Always null|Static', 0]]);
+L9('sql-design', 'SQL', 'SQL Tables and Constraints', '<p>Design tables with keys and constraints.</p><pre>CREATE TABLE users (\n  id INT PRIMARY KEY,\n  email TEXT NOT NULL UNIQUE,\n  role TEXT DEFAULT "user"\n);</pre>', [['Create a table?', 'NEW TABLE|CREATE TABLE|MAKE TABLE|ADD TABLE', 1], ['A unique row id?', 'UNIQUE ID only|FIRST KEY|PRIMARY KEY|MAIN', 2], ['Link tables with?', 'SIDE KEY|FOREIGN KEY|JOIN KEY|LINK', 1], ['Disallow empty values?', 'NO EMPTY|REQUIRED|NOT NULL|FILL', 2], ['Add a column?', 'UPDATE TABLE ADD|INSERT COLUMN|ALTER TABLE ... ADD|PUSH COLUMN', 2],
+  ['Delete a table?', 'REMOVE TABLE|DROP TABLE|DELETE TABLE only|ERASE', 1], ['An index makes?', 'Tables bigger only|Searches faster|Data private|Rows unique', 1], ['Default value keyword?', 'START|INITIAL|DEFAULT|BASE', 2], ['A transaction is?', 'A single query|A group of changes done together|A table|A user', 1], ['Undo a transaction?', 'UNDO|ROLLBACK|REVERT only|BACK', 1]]);
+
+const D9 = (id, lang, title, lid, items) => L9(id, lang, title, '<p>Coding drills: write code that prints <b>exactly</b> the expected output. Your code is really run.</p>', items.map(([t, e]) => ({ code: 1, lang: lid, t, exp: e })));
+D9('python-drills', 'Python', 'Python Coding Drills', 71, [['Print the text Hello.', 'Hello'], ['Print 7 * 6.', '42'], ['Print the length of the string "codeverse".', '9'], ['Print the numbers 1 to 3 on one line separated by spaces.', '1 2 3'], ['Print the sum of the list [1, 2, 3, 4].', '10'], ['Print the largest of [3, 9, 4].', '9'], ['Print yes if 10 is greater than 5.', 'yes'], ['Print the string "abc" reversed.', 'cba'], ['Print the squares of 1, 2, 3 as a list.', '[1, 4, 9]'], ['Print the word python in uppercase.', 'PYTHON']]);
+D9('js-drills', 'JavaScript', 'JavaScript Coding Drills', 63, [['Print the text Hello with console.log.', 'Hello'], ['Print 7 * 6.', '42'], ['Print the length of the string "codeverse".', '9'], ['Print the sum of [1, 2, 3, 4].', '10'], ['Print the largest of 3, 9, 4 using Math.max.', '9'], ['Print yes if 10 > 5.', 'yes'], ['Print the string "abc" reversed.', 'cba'], ['Print [1, 2, 3] doubled using JSON.stringify.', '[2,4,6]'], ['Print js in uppercase.', 'JS'], ['Print 1 2 3 on one line separated by spaces.', '1 2 3']]);
+D9('java-drills', 'Java', 'Java Coding Drills', 62, [['In class Main, print Hello.', 'Hello'], ['Print 7 * 6.', '42'], ['Print the length of "codeverse".', '9'], ['Print the sum of 1 to 10 using a loop.', '55'], ['Print true if 10 > 5.', 'true'], ['Print "abc" reversed using StringBuilder.', 'cba'], ['Print the max of 3, 9, 4 using Math.max.', '9'], ['Print 10 / 4 using integer division.', '2'], ['Print 10 % 4.', '2'], ['Print JAVA in lowercase using toLowerCase.', 'java']]);
+D9('cpp-drills', 'C++', 'C++ Coding Drills', 54, [['Print Hello with std::cout.', 'Hello'], ['Print 7 * 6.', '42'], ['Print the length of "codeverse" using .size().', '9'], ['Print the sum of 1 to 10 using a loop.', '55'], ['Print 1 if 10 > 5.', '1'], ['Print 10 / 4 using integer division.', '2'], ['Print 10 % 4.', '2'], ['Print the max of 3, 9, 4 using std::max.', '9'], ['Print "abc" reversed using std::reverse.', 'cba'], ['Print 2 to the power 5 using a loop.', '32']]);
+D9('c-drills', 'C', 'C Coding Drills', 50, [['Print Hello with printf.', 'Hello'], ['Print 7 * 6.', '42'], ['Print the length of "codeverse" using strlen.', '9'], ['Print the sum of 1 to 10 using a loop.', '55'], ['Print 1 if 10 > 5 using printf with %d.', '1'], ['Print 10 / 4 using integer division.', '2'], ['Print 10 % 4.', '2'], ['Print 2 to the power 5 using a loop.', '32'], ['Print the character A using printf with %c and 65.', 'A'], ['Print the number 100.', '100']]);
+
+const COMMON = [['Print 7 * 6.', '42'], ['Print the sum of 1 to 10 using a loop.', '55'], ['Print 10 / 4 using integer division.', '2'], ['Print 10 % 4.', '2'], ['Print 2 to the power 5 using a loop.', '32'], ['Print the largest of 3, 9, 4 using comparisons.', '9']];
+const DD = (id, lang, title, lid, spec) => D9(id, lang, title, lid, [...spec, ...COMMON]);
+DD('go-drills', 'Go', 'Go Coding Drills', 60, [['Print Hello with fmt.Println.', 'Hello'], ['Print the length of "codeverse" using len.', '9'], ['Print true if 10 > 5.', 'true'], ['Print go in lowercase using strings.ToLower on "GO".', 'go']]);
+DD('ruby-drills', 'Ruby', 'Ruby Coding Drills', 72, [['Print Hello with puts.', 'Hello'], ['Print the length of "codeverse".', '9'], ['Print true if 10 > 5.', 'true'], ['Print "abc" reversed using reverse.', 'cba']]);
+DD('php-drills', 'PHP', 'PHP Coding Drills', 68, [['Start with <?php and print Hello with echo.', 'Hello'], ['Print the length of "codeverse" using strlen.', '9'], ['Print 1 if 10 > 5 using echo (10 > 5).', '1'], ['Print "abc" reversed using strrev.', 'cba']]);
+DD('rust-drills', 'Rust', 'Rust Coding Drills', 73, [['Print Hello with println!.', 'Hello'], ['Print the length of "codeverse" using len().', '9'], ['Print true if 10 > 5.', 'true'], ['Print "abc" reversed using chars().rev().collect::<String>().', 'cba']]);
+DD('csharp-drills', 'C#', 'C# Coding Drills', 51, [['Print Hello with Console.WriteLine.', 'Hello'], ['Print the length of "codeverse".', '9'], ['Print True if 10 > 5 (C# prints a capital T).', 'True'], ['Print "abc" reversed using Array.Reverse.', 'cba']]);
+DD('kotlin-drills', 'Kotlin', 'Kotlin Coding Drills', 78, [['Print Hello with println.', 'Hello'], ['Print the length of "codeverse".', '9'], ['Print true if 10 > 5.', 'true'], ['Print "abc" reversed using reversed().', 'cba']]);
+DD('swift-drills', 'Swift', 'Swift Coding Drills', 83, [['Print Hello with print.', 'Hello'], ['Print the count of "codeverse".', '9'], ['Print true if 10 > 5.', 'true'], ['Print "abc" reversed using String(s.reversed()).', 'cba']]);
+DD('dart-drills', 'Dart', 'Dart Coding Drills', 90, [['Print Hello with print.', 'Hello'], ['Print the length of "codeverse".', '9'], ['Print true if 10 > 5.', 'true'], ['Print "abc" reversed using split, reversed and join.', 'cba']]);
+L9('js-async', 'JavaScript', 'JavaScript Async and the DOM', '<p>The DOM is the page and async code waits for results.</p><pre>const r = await fetch(url);\nconst data = await r.json();\ndocument.getElementById("out").textContent = data.name;</pre>', [['A Promise represents?', 'A loop|A future value|A file|A color', 1], ['await can be used inside?', 'Any function|async functions|Loops only|Classes only', 1], ['Select an element by id?', 'document.id()|dom.get|document.getElementById|find.byId', 2], ['Listen for a click?', 'onWatch|addEventListener|listen|bind', 1], ['fetch returns?', 'A string|An array|A Promise|Nothing', 2],
+  ['JSON.parse does?', 'Object to text|Text to object|Sorts|Prints', 1], ['Change element text?', 'setText|innerWord|textContent|writeText', 2], ['try/catch handles?', 'Loops|Errors|Styles|Colors', 1], ['setTimeout runs code?', 'Before loading|After a delay|Every frame|Never', 1], ['localStorage keeps data?', 'On the server|In the cloud only|In the browser|In the CSS', 2]]);
+L9('python-oop', 'Python', 'Python Classes and Files', '<p>Classes and safe file handling.</p><pre>class Dog:\n    def __init__(self, name):\n        self.name = name\nwith open("a.txt") as f:\n    text = f.read()</pre>', [['Class keyword?', 'object|class|def class|type', 1], ['Constructor method?', 'init|constructor|__init__|new', 2], ['First method parameter?', 'this|self|me|obj', 1], ['Create an object?', 'new Dog|Dog.new|Dog()|make Dog', 2], ['Inheritance?', 'class B extends A|class B(A)|class B : A|class B < A', 1],
+  ['Open a file safely?', 'file.open()|read file|with open(...)|open file as', 2], ['Handle errors?', 'catch|try/except|rescue|on error', 1], ['import brings in?', 'A loop|A module|A file only|A variable', 1], ['pip is?', 'An editor|A browser|A package installer|A loop', 2], ['__str__ defines?', 'A loop|The text form of an object|A file|An import', 1]]);
+L9('java-oop2', 'Java', 'Java Exceptions and Collections', '<p>Handle errors and use collections.</p><pre>try { int x = 1 / 0; }\ncatch (ArithmeticException e) { System.out.println("bad"); }\nfinally { System.out.println("done"); }\nMap&lt;String,Integer&gt; m = new HashMap&lt;&gt;();</pre>', [['Catch errors?', 'except|try/catch|rescue|on error', 1], ['Always runs?', 'always|last|finally|done', 2], ['HashMap stores?', 'Only numbers|Key-value pairs|Only text|Images', 1], ['Generic list of strings?', 'List(String)|String[] only|List<String>|Array<String>', 2], ['Throw an error?', 'raise|throw|error|emit', 1],
+  ['An interface vs a class?', 'Same thing|An interface has no state|An interface is a loop|A class is a file', 1], ['A stream filter?', 'Deletes the list|Sorts only|Keeps matching items|Prints', 2], ['equals compares?', 'Memory only|Object contents|Nothing|Types only', 1], ['Optional helps avoid?', 'Loops|Imports|Null checks|Packages', 2], ['An abstract class?', 'Is private|Cannot be instantiated|Is final|Is a loop', 1]]);
+L9('sql-sub', 'SQL', 'SQL Subqueries and Views', '<p>Nest queries and save them as views.</p><pre>SELECT name FROM users\nWHERE id IN (SELECT user_id FROM orders);\nCREATE VIEW big AS SELECT * FROM orders WHERE total > 100;</pre>', [['A subquery is?', 'A table|A query inside a query|A column|An index', 1], ['IN checks?', 'Greater than|Equal only|Membership in a list|Null', 2], ['A view is?', 'A copy of data|A saved query|A user|An index', 1], ['CREATE VIEW?', 'Makes a table|Deletes data|Saves a query|Locks rows', 2], ['UNION does?', 'Joins columns|Combines results|Deletes rows|Sorts', 1],
+  ['EXISTS tests?', 'Table names|Users|If rows exist|Indexes', 2], ['LIKE "A%" matches?', 'Ends with A|Starts with A|Contains only A|Equals A', 1], ['CASE does?', 'Joins|Sorts|Conditional values|Deletes', 2], ['COALESCE returns?', 'Last row|The first non-null value|Sum|Count', 1], ['Normalization reduces?', 'Rows only|Users|Duplicate data|Speed only', 2]]);
+
+L9('c-memory', 'C', 'C Pointers and Memory', '<p>Pointers hold addresses.</p><pre>int x = 5;\nint *p = &amp;x;\n*p = 6;\nint *a = malloc(3 * sizeof(int));\nfree(a);</pre>', [['A pointer stores?', 'A value only|A memory address|A string|A loop', 1], ['Dereference operator?', '&|*|#|@', 1], ['Address-of operator?', '*|%|&|@', 2], ['malloc returns?', 'A pointer to memory|An int|A string|Nothing', 0], ['After malloc you should?', 'Ignore it|Call free|Call delete|Call exit', 1],
+  ['A dangling pointer points to?', 'NULL only|A string|Freed memory|A loop', 2], ['NULL means?', 'Zero bytes|A pointer to nothing|A string|An error code', 1], ['p[2] is the same as?', '&p + 2|p - 2|*(p + 2)|*p * 2', 2], ['sizeof(int) is usually?', '1 byte|4 bytes|16 bytes|0', 1], ['A buffer overflow is?', 'Freeing twice|A slow loop|Writing past an array end|A compile warning', 2]]);
+L9('cpp-stl', 'C++', 'C++ STL and Templates', '<p>The STL gives containers and algorithms.</p><pre>template &lt;typename T&gt; T big(T a, T b) { return a &gt; b ? a : b; }\nstd::map&lt;std::string, int&gt; m;\nstd::sort(v.begin(), v.end());</pre>', [['std::map stores?', 'Only ints|Key-value pairs|Only strings|Files', 1], ['std::sort needs?', '<sort>|<stl>|<algorithm>|<order>', 2], ['A template lets you write?', 'Faster loops|Code for many types|Private data|Comments', 1], ['Template syntax?', 'generic T|<T> template|type T|template <typename T>', 3], ['An iterator is?', 'A loop only|A file|A position in a container|A class keyword', 2],
+  ['unique_ptr owns?', 'Many objects|One object exclusively|A file|Nothing', 1], ['Append to a std::string?', '<<<|.push|+=|&=', 2], ['A lambda captures with?', '( )|[ ]|< >|{ }', 1], ['std::find returns?', 'A bool only|A string|An iterator|Void', 2], ['RAII means?', 'Random access|Resources tied to object lifetime|Reading all input|Run at init', 1]]);
+L9('csharp-async', 'C#', 'C# LINQ and Async', '<p>LINQ queries collections and async keeps apps responsive.</p><pre>var big = nums.Where(n =&gt; n &gt; 2).Select(n =&gt; n * 2);\nasync Task&lt;int&gt; F() { await Task.Delay(100); return 1; }</pre>', [['LINQ Where does?', 'Sorts items|Filters items|Deletes the list|Prints', 1], ['async methods return?', 'Promise|Future|Task|Async', 2], ['await does?', 'Blocks the thread|Waits without blocking|Ends the program|Loops', 1], ['Select does?', 'Deletes|Sorts|Transforms each item|Prints', 2], ['Lambda syntax?', 'x -> x * 2|x => x * 2|lambda x|fn x', 1],
+  ['Nullable int?', '?int|null int|int!|int?', 3], ['A using statement?', 'Imports only|Disposes resources|Loops|Declares a class', 1], ['A record type is?', 'A loop|A file|A concise immutable type|A namespace', 2], ['Exceptions use?', 'rescue|try/catch|on error|except', 1], ['String interpolation?', '"Hi $name"|"Hi #{name}"|$"Hi {name}"|f"Hi {name}"', 2]]);
+L9('php-web', 'PHP', 'PHP Sessions and Databases', '<p>Sessions remember users and PDO talks to databases safely.</p><pre>session_start();\n$_SESSION["user"] = "Ada";\n$st = $pdo-&gt;prepare("SELECT * FROM t WHERE id = ?");\n$st-&gt;execute([$id]);</pre>', [['Start a session?', 'start_session()|session_start()|new Session|begin()', 1], ['Session data lives in?', '$SESSION|$_SESS|$_SESSION|$USER', 2], ['PDO is for?', 'Drawing|Database access|Sound|Fonts', 1], ['Prevent SQL injection with?', 'Trim only|echo|Prepared statements|Sessions', 2], ['Hash a password?', 'md5() only|password_hash()|encode()|crypt only', 1],
+  ['Redirect to another page?', 'go("x")|redirect x|header("Location: x")|jump x', 2], ['Set a cookie?', 'cookie()|setcookie()|$_COOKIE = |bake()', 1], ['json_encode does?', 'JSON to array|Array to JSON|Sorts|Prints', 1], ['Check a value is set?', 'exists()|has()|isset()|defined()', 2], ['Include a file only once?', 'import_once|require_once|load once|use once', 1]]);
+L9('kotlin-adv', 'Kotlin', 'Kotlin Coroutines and Null Safety', '<p>Null safety and coroutines make Kotlin apps safer and smoother.</p><pre>val len = name?.length ?: 0\nsuspend fun load() { delay(100) }\nlaunch { load() }</pre>', [['Null-safe call?', '!!|?.|::|->', 1], ['Elvis operator?', '??|&&|?:|::', 2], ['A coroutine is?', 'A class|A lightweight async task|A file|A color', 1], ['suspend marks?', 'A class|A loop|A pausable function|A file', 2], ['launch starts?', 'A file|A coroutine|An activity only|A loop', 1],
+  ['!! does?', 'Makes null|Sorts|Asserts non-null|Prints', 2], ['when is like?', 'A loop|A switch with more power|A class|A file', 1], ['A sealed class?', 'A private file|A loop|A restricted class hierarchy|A map', 2], ['An extension function adds?', 'Files|Methods to existing types|Loops|Colors', 1], ['lateinit is for?', 'Loops|Constants|Initializing a var later|Strings only', 2]]);
+L9('swift-adv', 'Swift', 'Swift Optionals and Closures', '<p>Optionals, closures and async/await.</p><pre>let n = Int(text) ?? 0\nguard let v = value else { return }\nlet doubled = [1, 2].map { $0 * 2 }</pre>', [['Default for an optional?', '?:|&&|??|::', 2], ['guard let does?', 'Loops|Exits early if nil|Prints|Imports', 1], ['A closure is?', 'A class|A file|A block of code you can pass|A struct only', 2], ['Trailing closure syntax?', 'f => x|f { x in ... }|f -> x|f(x:)', 1], ['@State is used in?', 'UIKit only|Linux|SwiftUI|Objective-C', 2],
+  ['An enum with values?', 'Only numbers|Associated values|No cases|Only strings', 1], ['Force unwrap?', '?|&|!|#', 2], ['async/await is for?', 'Colors|Concurrency|Files only|Loops', 1], ['Codable is for?', 'Drawing|Sound|JSON encoding and decoding|Loops', 2], ['An extension adds?', 'A new file|Functionality to a type|A loop|A color', 1]]);
+L9('go-conc', 'Go', 'Go Concurrency', '<p>Goroutines and channels.</p><pre>ch := make(chan int)\ngo func() { ch &lt;- 42 }()\nfmt.Println(&lt;-ch)</pre>', [['Start a goroutine?', 'spawn f()|go f()|thread f()|async f()', 1], ['A channel is?', 'A file|A loop|A pipe between goroutines|A map', 2], ['Send on a channel?', 'ch.send(x)|ch <- x|send ch x|ch << x', 1], ['Receive from a channel?', 'x = ch.get()|x <- ch|x := <-ch|get ch', 2], ['sync.WaitGroup does?', 'Locks a file|Waits for goroutines|Sorts|Prints', 1],
+  ['sync.Mutex does?', 'Starts goroutines|Sorts|Protects shared data|Prints', 2], ['select does?', 'Sorts|Waits on multiple channels|Loops forever only|Imports', 1], ['A buffered channel?', 'chan(3)|buffer 3|make(chan int, 3)|make 3', 2], ['context is used for?', 'Colors|Cancellation and deadlines|Sorting|Strings', 1], ['A data race is?', 'A fast loop|A closed channel|Unsynchronized access to shared data|A compile error', 2]]);
+L9('rust-own', 'Rust', 'Rust Ownership and Borrowing', '<p>Ownership is Rust\'s core idea.</p><pre>let a = String::from("hi");\nlet b = a;      // moved\nlet r = &amp;b;     // borrow\nlet m = &amp;mut c; // mutable borrow</pre>', [['Each value has how many owners?', 'Two|One|Unlimited|None', 1], ['Moving a String?', 'Copies it|Deletes it|Transfers ownership|Prints it', 2], ['Immutable borrow?', '*x|&x|x&|@x', 1], ['Mutable borrow?', '&x|mut &x|&mut x|*x', 2], ['Rule for mutable borrows?', 'Unlimited at once|Only one at a time|None allowed|Only in loops', 1],
+  ['Lifetimes ensure?', 'Faster loops|Smaller files|References stay valid|Colors', 2], ['clone does?', 'Moves|Makes a deep copy|Borrows|Deletes', 1], ['match is?', 'A loop|A file|Exhaustive pattern matching|A struct', 2], ['Box<T> allocates on?', 'The stack only|The heap|A file|The GPU', 1], ['Drop runs when?', 'The program starts|You call it twice|A value goes out of scope|Never', 2]]);
+L9('ruby-adv', 'Ruby', 'Ruby Blocks and Modules', '<p>Blocks and modules make Ruby flexible.</p><pre>module Speak; def hi; "hi"; end; end\nclass Dog; include Speak; end\n[1, 2, 3].select { |x| x &gt; 1 }</pre>', [['A module can be?', 'Instantiated|Mixed into classes|Deleted|A loop', 1], ['include does?', 'Imports a gem|Loops|Mixes in a module|Prints', 2], ['yield does?', 'Exits|Runs the block|Prints|Sorts', 1], ['A proc is?', 'A class|A file|A block as an object|A gem', 2], ['select does?', 'Deletes the array|Keeps matching items|Sorts|Prints', 1],
+  ['Symbols are?', 'Strings only|Loops|Immutable names|Numbers', 2], ['rescue is for?', 'Loops|Handling errors|Imports|Classes', 1], ['method_missing is?', 'A loop|A file|A hook for unknown methods|A gem', 2], ['gem install does?', 'Deletes|Installs a library|Runs tests|Formats', 1], ['Comparable gives?', 'Colors|Loops|Comparison methods|Files', 2]]);
+L9('dart-async', 'Dart', 'Dart Futures and Streams', '<p>Futures and streams handle async work in Flutter.</p><pre>Future&lt;int&gt; load() async { await Future.delayed(Duration(seconds: 1)); return 1; }\nstream.listen((e) =&gt; print(e));</pre>', [['A Future is?', 'A loop|A value available later|A class|A color', 1], ['await needs?', 'A loop|A class|An async function|A file', 2], ['A Stream is?', 'A single value|A sequence of async events|A file|A map', 1], ['Listen to a stream?', 'stream.read|stream.get|stream.listen|stream.loop', 2], ['Handle errors?', 'rescue|try/catch|except|on error', 1],
+  ['setState is in?', 'Python|SQL|Flutter widgets|Go', 2], ['A StatelessWidget?', 'Has a loop|Has no changing state|Is a file|Is a color', 1], ['pubspec.yaml lists?', 'Colors|Loops|Dependencies|Fonts only', 2], ['late means?', 'Slow|Initialized later|Deleted|Static', 1], ['Null safety prevents?', 'Slow code|Big files|Null errors|Colors', 2]]);
+L9('html-semantic', 'HTML', 'HTML Semantic Layout and Accessibility', '<p>Semantic tags describe meaning for browsers and screen readers.</p><pre>&lt;header&gt;&lt;nav&gt;...&lt;/nav&gt;&lt;/header&gt;\n&lt;main&gt;&lt;article&gt;&lt;h1&gt;Title&lt;/h1&gt;&lt;/article&gt;&lt;/main&gt;\n&lt;footer&gt;...&lt;/footer&gt;</pre>', [['Main navigation tag?', '<menu>|<nav>|<links>|<navigate>', 1], ['Page header tag?', '<top>|<head-block>|<header>|<title-bar>', 2], ['Independent content tag?', '<div>|<article>|<block>|<unit>', 1], ['Describes an image for screen readers?', 'title only|desc|alt|label', 2], ['Footer tag?', '<bottom>|<footer>|<end>|<foot-block>', 1],
+  ['Responsive meta tag name?', 'screen|viewport|scale|device', 1], ['Emphasis tag?', '<it>|<emph>|<em>|<slant>', 2], ['aria-label helps?', 'Colors|Accessibility|Speed only|Fonts', 1], ['Headings should?', 'Be random|Skip levels|Follow a logical order|Be bold only', 2], ['Section tag?', '<part>|<section>|<chunk>|<area>', 1]]);
+L9('css-adv', 'CSS', 'CSS Animations and Variables', '<p>Variables and animations make modern UI.</p><pre>:root { --main: #8B5CF6; }\n.btn { background: var(--main); transition: .3s; }\n@keyframes spin { to { transform: rotate(360deg); } }</pre>', [['Declare a CSS variable?', '$main: red;|--main: red;|var main = red|@main: red', 1], ['Use a variable?', '$(main)|get(--main)|var(--main)|use(main)', 2], ['Define an animation?', '@animate|@keyframes|@move|@frames', 1], ['Smooth property changes?', 'animate-to|smooth|transition|ease-on', 2], ['Rotate an element?', 'rotate: 45|transform: rotate(45deg)|turn(45)|spin: 45', 1],
+  ['Hover style selector?', 'a::hover|a.hover|a:hover|a@hover', 2], ['A pseudo-element?', ':before-only|::before|@before|.before', 1], ['Layer order property?', 'layer|depth|z-index|stack', 2], ['clamp() does?', 'Rounds|Limits a value between min and max|Sorts|Hides', 1], ['prefers-color-scheme is for?', 'Fonts|Speed|Dark mode|Printing only', 2]]);
+
+const H = t => '<h3>' + t + '</h3>', P = t => '<p>' + t + '</p>', UL = a => '<ul>' + a.map(i => '<li>' + i + '</li>').join('') + '</ul>', LN = (...l) => l.join('\n');
+const X = (m, c) => '<pre data-try="' + m + '">' + c.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</pre>';
+const FULL = (id, parts) => { LESSONS.find(l => l.id === id).body = '<p style="color:#9CA3AF">Edit the examples and press Try it to run them.</p>' + parts.join(''); };
+FULL('html-basics', [
+ P('HTML (HyperText Markup Language) gives every web page its structure. The browser reads HTML and turns it into headings, text, links and images. HTML describes <b>what</b> is on the page. CSS handles the looks and JavaScript handles the behavior.'),
+ H('1. Tags, elements and attributes'),
+ P('A <b>tag</b> is a word in angle brackets. Most tags come in pairs: an opening tag and a closing tag with a slash. The pair plus the content between them is an <b>element</b>. <b>Attributes</b> add extra information inside the opening tag.'),
+ X('html', LN('<!DOCTYPE html>', '<html>', '<head><title>My first page</title></head>', '<body>', '  <h1>Hello, CodeVerse!</h1>', '  <p>This is my first web page.</p>', '</body>', '</html>')),
+ UL(['<code>&lt;!DOCTYPE html&gt;</code> tells the browser this is HTML5.', '<code>&lt;head&gt;</code> holds page information such as the title.', '<code>&lt;body&gt;</code> holds everything people see.']),
+ H('2. Headings, paragraphs and text'),
+ P('<code>&lt;h1&gt;</code> to <code>&lt;h6&gt;</code> are headings (h1 is the most important). <code>&lt;p&gt;</code> is a paragraph, <code>&lt;strong&gt;</code> is bold, <code>&lt;em&gt;</code> is emphasis and <code>&lt;br&gt;</code> is a line break.'),
+ X('html', LN('<h1>Main title</h1>', '<h2>Section title</h2>', '<p>Some <strong>important</strong> and <em>emphasized</em> text.<br>A new line.</p>')),
+ H('3. Links and images'),
+ P('A link uses <code>&lt;a&gt;</code> with the <code>href</code> attribute. An image uses <code>&lt;img&gt;</code> with <code>src</code> (where the picture is) and <code>alt</code> (a text description for screen readers).'),
+ X('html', LN('<a href="https://example.com">Visit Example</a>', '<br>', '<img src="photo.jpg" alt="A photo that is not here">')),
+ H('4. Lists'),
+ P('<code>&lt;ul&gt;</code> makes a bulleted list, <code>&lt;ol&gt;</code> a numbered list, and each item is an <code>&lt;li&gt;</code>.'),
+ X('html', LN('<ul>', '  <li>HTML</li>', '  <li>CSS</li>', '  <li>JavaScript</li>', '</ul>')),
+ H('Common mistakes'),
+ UL(['Forgetting a closing tag, such as a missing &lt;/p&gt;.', 'Closing tags in the wrong order. Close the inner tag first.', 'Leaving out alt on images.', 'Using headings only to make text big. Use CSS for size.']),
+ H('Remember'),
+ UL(['HTML structures content with elements.', 'An element is an opening tag, content and a closing tag.', 'Attributes such as href, src and alt go in the opening tag.'])]);
+FULL('css-basics', [
+ P('CSS (Cascading Style Sheets) controls how HTML looks: colors, fonts, spacing and layout. HTML is the skeleton and CSS is the clothing.'),
+ H('1. A CSS rule'),
+ P('A rule has a <b>selector</b> (what to style) and a block of <b>property: value;</b> pairs. The example page below has a heading, a paragraph, a link and a box, so you can style them.'),
+ X('css', LN('h1 {', '  color: #8B5CF6;', '  text-align: center;', '}', 'p {', '  font-size: 20px;', '}')),
+ H('2. Selectors'),
+ UL(['An element selector styles every tag of that type: <code>p { }</code>.', 'A class selector starts with a dot: <code>.box { }</code> styles elements with class="box".', 'An id selector starts with #: <code>#main { }</code> styles the one element with id="main".']),
+ X('css', LN('.box {', '  background-color: #06B6D4;', '  color: white;', '  padding: 16px;', '  border-radius: 12px;', '}', 'a { color: crimson; }')),
+ H('3. Colors and text'),
+ P('Colors can be names (red), hex codes (#3B82F6) or rgb(). Common text properties: <code>color</code>, <code>font-size</code>, <code>font-weight</code>, <code>text-align</code>.'),
+ H('4. The box model'),
+ P('Every element is a box: the <b>content</b>, then <b>padding</b> (space inside), then <b>border</b>, then <b>margin</b> (space outside).'),
+ X('css', LN('.box {', '  padding: 20px;', '  border: 3px solid #8B5CF6;', '  margin: 30px;', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting the semicolon at the end of a line.', 'Writing .box when the HTML uses an id, or the other way around.', 'Mixing up margin (outside) and padding (inside).']),
+ H('Remember'),
+ UL(['A rule is a selector plus property: value pairs.', 'Use . for classes and # for ids.', 'Every element is a box with content, padding, border and margin.'])]);
+FULL('js-variables', [
+ P('JavaScript makes web pages interactive and also runs on servers. It is a programming language, so it can store data, make decisions and repeat actions.'),
+ H('1. Printing with console.log'),
+ X('63', LN('console.log("Hello, CodeVerse!");', 'console.log(2 + 3);')),
+ H('2. Variables: let and const'),
+ P('A variable is a named box that holds a value. Use <code>let</code> when the value will change and <code>const</code> when it will not. Avoid <code>var</code>.'),
+ X('63', LN('let score = 10;', 'const name = "Ada";', 'score = score + 5;', 'console.log(name, score);')),
+ H('3. Data types'),
+ UL(['<b>string</b>: text, such as "hi".', '<b>number</b>: 42 or 3.14.', '<b>boolean</b>: true or false.', '<b>undefined</b> and <b>null</b>: no value yet, or an empty value.']),
+ X('63', LN('console.log(typeof "hi");', 'console.log(typeof 42);', 'console.log(typeof true);')),
+ H('4. Operators and strings'),
+ P('Math uses + - * / and % (remainder). Plus joins strings. Be careful: a string plus a number gives a string.'),
+ X('63', LN('console.log(10 % 3);', 'console.log("5" + 2);', 'console.log(5 + 2);', 'console.log("Hi " + "there");')),
+ H('Common mistakes'),
+ UL(['Changing a const variable causes an error.', '"5" + 2 is "52", not 7.', 'Variable names are case sensitive: score and Score are different.', 'Names cannot start with a number or contain dashes.']),
+ H('Remember'),
+ UL(['let can change, const cannot.', 'Check types with typeof.', 'console.log prints values so you can see what your code does.'])]);
+FULL('python-basics', [
+ P('Python is a readable, beginner-friendly language used for websites, data, automation and AI. Its code looks close to plain English.'),
+ H('1. Printing'),
+ X('71', LN('print("Hello, CodeVerse!")', 'print(2 + 3)')),
+ H('2. Variables and types'),
+ P('You create a variable just by naming it and giving it a value. Python figures out the type.'),
+ X('71', LN('name = "Ada"', 'age = 20', 'height = 1.65', 'is_student = True', 'print(name, age, height, is_student)', 'print(type(age))')),
+ H('3. f-strings'),
+ P('Put an f before a string and use curly braces to insert values.'),
+ X('71', LN('name = "Ada"', 'score = 95', 'print(f"{name} scored {score} points")')),
+ H('4. Decisions with if'),
+ P('Python uses indentation (4 spaces) to show which code belongs to which block.'),
+ X('71', LN('age = 17', 'if age >= 18:', '    print("Adult")', 'elif age >= 13:', '    print("Teen")', 'else:', '    print("Child")')),
+ H('Common mistakes'),
+ UL(['Wrong indentation causes an IndentationError.', 'Forgetting the colon at the end of an if line.', 'Using = (assign) when you mean == (compare).']),
+ H('Remember'),
+ UL(['print() shows output.', 'Variables need no type keyword.', 'Indentation is part of the syntax.'])]);
+FULL('java-basics', [
+ P('Java is a strongly typed language used for Android apps, large company systems and games like Minecraft. Java code is compiled and runs on the Java Virtual Machine (JVM), so it works on many devices.'),
+ H('1. The shape of a Java program'),
+ P('Every Java program lives in a class, and execution starts at the <code>main</code> method. In the Try it box, keep the class named Main.'),
+ X('62', LN('public class Main {', '  public static void main(String[] args) {', '    System.out.println("Hello, CodeVerse!");', '  }', '}')),
+ H('2. Variables and types'),
+ P('Java needs you to say the type: <code>int</code> for whole numbers, <code>double</code> for decimals, <code>boolean</code> for true or false, and <code>String</code> for text.'),
+ X('62', LN('public class Main {', '  public static void main(String[] args) {', '    int age = 20;', '    double price = 4.5;', '    boolean ok = true;', '    String name = "Ada";', '    System.out.println(name + " " + age + " " + price + " " + ok);', '  }', '}')),
+ H('3. Decisions'),
+ X('62', LN('public class Main {', '  public static void main(String[] args) {', '    int score = 82;', '    if (score >= 90) {', '      System.out.println("A");', '    } else if (score >= 80) {', '      System.out.println("B");', '    } else {', '      System.out.println("Keep going");', '    }', '  }', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting the semicolon at the end of a statement.', 'The file class name must match (here, Main).', 'Using single quotes for a String. Strings use double quotes.', 'Using == to compare Strings. Use .equals().']),
+ H('Remember'),
+ UL(['Code lives in classes and starts in main.', 'You must declare each variable type.', 'Every statement ends with a semicolon.'])]);
+FULL('sql-basics', [
+ P('SQL (Structured Query Language) is how you read and change data in a database. A database stores data in <b>tables</b>, like spreadsheets: each <b>column</b> is a field and each <b>row</b> is one record.'),
+ H('1. Creating and filling a table'),
+ X('82', LN('CREATE TABLE users (id INTEGER, name TEXT, age INTEGER);', 'INSERT INTO users VALUES (1, "Ada", 30);', 'INSERT INTO users VALUES (2, "Linus", 25);', 'INSERT INTO users VALUES (3, "Grace", 40);', 'SELECT * FROM users;')),
+ H('2. Reading data with SELECT'),
+ P('<code>SELECT</code> picks columns, <code>FROM</code> names the table, <code>WHERE</code> filters rows and <code>ORDER BY</code> sorts them.'),
+ X('82', LN('CREATE TABLE users (id INTEGER, name TEXT, age INTEGER);', 'INSERT INTO users VALUES (1, "Ada", 30), (2, "Linus", 25), (3, "Grace", 40);', 'SELECT name, age FROM users WHERE age > 26 ORDER BY age DESC;')),
+ H('3. Changing data'),
+ X('82', LN('CREATE TABLE users (id INTEGER, name TEXT, age INTEGER);', 'INSERT INTO users VALUES (1, "Ada", 30), (2, "Linus", 25);', 'UPDATE users SET age = 31 WHERE name = "Ada";', 'DELETE FROM users WHERE name = "Linus";', 'SELECT * FROM users;')),
+ H('Common mistakes'),
+ UL(['Running UPDATE or DELETE without WHERE changes every row.', 'Forgetting the semicolon between statements.', 'Mixing up the column order in INSERT.']),
+ H('Remember'),
+ UL(['A table has columns and rows.', 'SELECT reads, INSERT adds, UPDATE changes and DELETE removes.', 'WHERE filters rows and ORDER BY sorts them.'])]);
+
+FULL('html-forms', [
+ P('Forms let visitors send information (sign up, search, comment) and tables show data in rows and columns.'),
+ H('1. A basic form'),
+ P('A <code>&lt;form&gt;</code> wraps the fields. Each <code>&lt;input&gt;</code> has a <code>type</code> (text, email, password, number, checkbox) and a <code>name</code>. A <code>&lt;label&gt;</code> describes a field and makes it easier to tap.'),
+ X('html', LN('<form>', '  <label>Name <input type="text" name="name" required></label><br>', '  <label>Email <input type="email" name="email"></label><br>', '  <label><input type="checkbox"> I agree</label><br>', '  <button type="submit">Send</button>', '</form>')),
+ H('2. More fields'),
+ UL(['<code>&lt;textarea&gt;</code> is a multi-line text box.', '<code>&lt;select&gt;</code> with <code>&lt;option&gt;</code> makes a dropdown.', '<code>required</code> makes a field mandatory and <code>placeholder</code> shows a hint.']),
+ X('html', LN('<select>', '  <option>HTML</option>', '  <option>CSS</option>', '</select>', '<br>', '<textarea placeholder="Your message"></textarea>')),
+ H('3. Tables'),
+ P('A <code>&lt;table&gt;</code> has rows (<code>&lt;tr&gt;</code>) made of header cells (<code>&lt;th&gt;</code>) and data cells (<code>&lt;td&gt;</code>).'),
+ X('html', LN('<table border="1">', '  <tr><th>Language</th><th>Used for</th></tr>', '  <tr><td>HTML</td><td>Structure</td></tr>', '  <tr><td>CSS</td><td>Style</td></tr>', '</table>')),
+ H('Common mistakes'),
+ UL(['Inputs without a name send no data.', 'Skipping labels, which hurts accessibility.', 'Using tables for page layout. Tables are for data.']),
+ H('Remember'),
+ UL(['form wraps inputs, and each input needs a type and name.', 'label describes a field.', 'table, tr, th and td build a data table.'])]);
+FULL('css-layout', [
+ P('Layout is how elements sit on the page. Flexbox arranges items in one direction (a row or a column) and Grid arranges items in rows and columns. The examples below include their own HTML, so you can change both.'),
+ H('1. Flexbox'),
+ P('Put <code>display: flex</code> on the parent. <code>justify-content</code> spaces items along the row, <code>align-items</code> aligns them across it and <code>gap</code> adds space between.'),
+ X('html', LN('<style>', '.row { display: flex; gap: 10px; justify-content: space-between; align-items: center; }', '.item { background: #8B5CF6; color: white; padding: 20px; border-radius: 8px; }', '</style>', '<div class="row">', '  <div class="item">One</div>', '  <div class="item">Two</div>', '  <div class="item">Three</div>', '</div>')),
+ H('2. Flex direction and wrapping'),
+ P('<code>flex-direction: column</code> stacks items. <code>flex-wrap: wrap</code> lets items move to the next line when space runs out.'),
+ H('3. Grid'),
+ P('Put <code>display: grid</code> on the parent and describe the columns. <code>repeat(3, 1fr)</code> means three equal columns.'),
+ X('html', LN('<style>', '.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }', '.cell { background: #06B6D4; color: white; padding: 20px; text-align: center; }', '</style>', '<div class="grid">', '  <div class="cell">1</div><div class="cell">2</div><div class="cell">3</div>', '  <div class="cell">4</div><div class="cell">5</div><div class="cell">6</div>', '</div>')),
+ H('4. Responsive design'),
+ P('A media query changes styles on small screens, such as <code>@media (max-width: 600px) { ... }</code>.'),
+ H('Common mistakes'),
+ UL(['Putting display: flex on the child instead of the parent.', 'Mixing up justify-content (main axis) and align-items (cross axis).', 'Forgetting the viewport meta tag, so phones show a tiny page.']),
+ H('Remember'),
+ UL(['Flex is for one direction, Grid is for rows and columns.', 'Both are set on the parent element.', 'Media queries make pages responsive.'])]);
+FULL('js-functions', [
+ P('Loops repeat actions and functions package code so you can reuse it. Together they remove copy-and-paste.'),
+ H('1. The for loop'),
+ P('A for loop has three parts: a start, a condition and a step.'),
+ X('63', LN('for (let i = 1; i <= 5; i++) {', '  console.log("Number", i);', '}')),
+ H('2. The while loop and break'),
+ X('63', LN('let n = 1;', 'while (n < 100) {', '  n = n * 2;', '  if (n > 20) break;', '}', 'console.log(n);')),
+ UL(['<code>break</code> leaves the loop.', '<code>continue</code> skips to the next pass.']),
+ H('3. Functions'),
+ P('A function has a name, parameters (inputs) and can return a value.'),
+ X('63', LN('function add(a, b) {', '  return a + b;', '}', 'console.log(add(2, 5));', 'console.log(add(10, 20));')),
+ H('4. Arrow functions and arrays'),
+ X('63', LN('const double = n => n * 2;', 'const nums = [1, 2, 3];', 'for (const x of nums) {', '  console.log(double(x));', '}')),
+ H('Common mistakes'),
+ UL(['Infinite loops: forgetting to change the variable in a while loop.', 'Forgetting return, so the function gives undefined.', 'Off-by-one errors: i < 5 stops at 4, i <= 5 stops at 5.']),
+ H('Remember'),
+ UL(['for repeats a set number of times, while repeats until a condition is false.', 'Functions take parameters and return values.', 'Arrow functions are a short way to write functions.'])]);
+FULL('python-functions', [
+ P('Loops repeat code and functions let you name a piece of code and reuse it.'),
+ H('1. The for loop and range'),
+ P('<code>range(3)</code> gives 0, 1, 2. <code>range(1, 4)</code> gives 1, 2, 3.'),
+ X('71', LN('for i in range(1, 4):', '    print("Number", i)', 'for letter in "abc":', '    print(letter)')),
+ H('2. The while loop'),
+ X('71', LN('count = 0', 'while count < 3:', '    print("count is", count)', '    count += 1')),
+ UL(['<code>break</code> leaves a loop.', '<code>continue</code> skips to the next pass.']),
+ H('3. Functions'),
+ P('Define a function with <code>def</code>, give it parameters and use <code>return</code> to send back a result. Parameters can have default values.'),
+ X('71', LN('def double(n):', '    return n * 2', '', 'def greet(name, greeting="Hello"):', '    return f"{greeting}, {name}!"', '', 'print(double(21))', 'print(greet("Ada"))', 'print(greet("Ada", "Hi"))')),
+ H('Common mistakes'),
+ UL(['Forgetting the colon after def, for or while.', 'Wrong indentation inside the loop or function.', 'Printing inside a function when you meant to return the value.']),
+ H('Remember'),
+ UL(['for ... in range() repeats a known number of times.', 'while repeats until its condition is false.', 'def defines a function and return sends a value back.'])]);
+FULL('java-methods', [
+ P('Loops repeat code. Methods are named blocks of code you can call again and again. In Java, methods live inside classes.'),
+ H('1. The for loop'),
+ X('62', LN('public class Main {', '  public static void main(String[] args) {', '    for (int i = 1; i <= 3; i++) {', '      System.out.println("Round " + i);', '    }', '  }', '}')),
+ H('2. The while loop'),
+ X('62', LN('public class Main {', '  public static void main(String[] args) {', '    int n = 1;', '    while (n < 50) {', '      n = n * 2;', '    }', '    System.out.println(n);', '  }', '}')),
+ H('3. Methods'),
+ P('A method declares its return type, a name and parameters. <code>void</code> means it returns nothing. <code>static</code> lets you call it from main without creating an object.'),
+ X('62', LN('public class Main {', '  static int add(int a, int b) {', '    return a + b;', '  }', '  static void hello(String name) {', '    System.out.println("Hello " + name);', '  }', '  public static void main(String[] args) {', '    System.out.println(add(2, 5));', '    hello("Ada");', '  }', '}')),
+ H('4. Arrays'),
+ X('62', LN('public class Main {', '  public static void main(String[] args) {', '    int[] nums = {4, 5, 6};', '    for (int x : nums) {', '      System.out.println(x);', '    }', '    System.out.println(nums.length);', '  }', '}')),
+ H('Common mistakes'),
+ UL(['Using the wrong return type, or forgetting return in a non-void method.', 'Array indexes start at 0, so the last one is length - 1.', 'Calling a non-static method from static main.']),
+ H('Remember'),
+ UL(['for and while repeat code.', 'A method has a return type, name and parameters.', 'Arrays hold many values of one type.'])]);
+FULL('sql-joins', [
+ P('Real databases split data across several tables. A <b>join</b> connects them, and aggregate functions such as COUNT summarize rows. The examples below create small tables so you can run them.'),
+ H('1. INNER JOIN'),
+ P('An inner join keeps only the rows that match in both tables.'),
+ X('82', LN('CREATE TABLE users (id INTEGER, name TEXT);', 'CREATE TABLE orders (id INTEGER, user_id INTEGER, total INTEGER);', 'INSERT INTO users VALUES (1, "Ada"), (2, "Linus"), (3, "Grace");', 'INSERT INTO orders VALUES (1, 1, 50), (2, 1, 30), (3, 2, 20);', 'SELECT users.name, orders.total', 'FROM users INNER JOIN orders ON orders.user_id = users.id;')),
+ H('2. LEFT JOIN'),
+ P('A left join keeps every row from the left table, even without a match. Grace has no orders, so she shows up with an empty total.'),
+ X('82', LN('CREATE TABLE users (id INTEGER, name TEXT);', 'CREATE TABLE orders (id INTEGER, user_id INTEGER, total INTEGER);', 'INSERT INTO users VALUES (1, "Ada"), (2, "Linus"), (3, "Grace");', 'INSERT INTO orders VALUES (1, 1, 50), (2, 1, 30), (3, 2, 20);', 'SELECT users.name, orders.total', 'FROM users LEFT JOIN orders ON orders.user_id = users.id;')),
+ H('3. Summaries with GROUP BY'),
+ X('82', LN('CREATE TABLE users (id INTEGER, name TEXT);', 'CREATE TABLE orders (id INTEGER, user_id INTEGER, total INTEGER);', 'INSERT INTO users VALUES (1, "Ada"), (2, "Linus");', 'INSERT INTO orders VALUES (1, 1, 50), (2, 1, 30), (3, 2, 20);', 'SELECT users.name, COUNT(orders.id) AS orders, SUM(orders.total) AS spent', 'FROM users JOIN orders ON orders.user_id = users.id', 'GROUP BY users.name;')),
+ UL(['<code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MAX</code> and <code>MIN</code> summarize rows.', '<code>AS</code> renames a column in the result.', '<code>HAVING</code> filters groups after GROUP BY.']),
+ H('Common mistakes'),
+ UL(['Forgetting the ON condition, which pairs every row with every row.', 'Selecting a column that is not in GROUP BY or an aggregate.', 'Using WHERE to filter groups. Use HAVING.']),
+ H('Remember'),
+ UL(['JOIN connects tables using matching columns.', 'LEFT JOIN keeps all rows from the left table.', 'GROUP BY with aggregates builds summaries.'])]);
+
+FULL('js-objects', [
+ P('Arrays hold ordered lists of values and objects hold named values (key and value pairs). Almost every real program uses both.'),
+ H('1. Arrays'),
+ P('Items are numbered starting at 0. Use <code>push</code> to add to the end, <code>length</code> to count and <code>for...of</code> to loop.'),
+ X('63', LN('const nums = [4, 5, 6];', 'nums.push(7);', 'console.log(nums[0], nums.length);', 'for (const n of nums) {', '  console.log(n * 2);', '}')),
+ H('2. map and filter'),
+ P('<code>map</code> builds a new array by transforming each item. <code>filter</code> keeps only the items that pass a test.'),
+ X('63', LN('const nums = [1, 2, 3, 4, 5];', 'console.log(nums.map(n => n * n));', 'console.log(nums.filter(n => n % 2 === 0));')),
+ H('3. Objects'),
+ P('Read a property with a dot. You can add or change properties any time, and an object can hold functions too.'),
+ X('63', LN('const user = { name: "Ada", age: 30 };', 'user.city = "London";', 'user.age = 31;', 'console.log(user.name, user.age, user.city);', 'console.log(Object.keys(user));')),
+ H('4. JSON'),
+ P('JSON is text that looks like an object. <code>JSON.stringify</code> turns an object into text and <code>JSON.parse</code> turns text back into an object.'),
+ X('63', LN('const text = JSON.stringify({ a: 1, b: [2, 3] });', 'console.log(text);', 'console.log(JSON.parse(text).b[1]);')),
+ H('Common mistakes'),
+ UL(['Counting from 1: the first item is nums[0].', 'Expecting map or filter to change the original array. They return a new one.', 'Reading a property that does not exist gives undefined.']),
+ H('Remember'),
+ UL(['Arrays are lists, objects are named values.', 'map transforms and filter selects.', 'JSON is how data travels between programs.'])]);
+FULL('python-collections', [
+ P('Lists hold ordered items and dictionaries map keys to values. They are the two most important Python data structures.'),
+ H('1. Lists'),
+ X('71', LN('nums = [4, 5, 6]', 'nums.append(7)', 'print(nums[0], len(nums))', 'print(nums[1:3])', 'for n in nums:', '    print(n * 2)')),
+ UL(['Indexes start at 0 and nums[-1] is the last item.', 'A slice like nums[1:3] takes items 1 and 2.', '<code>append</code>, <code>remove</code>, <code>sort</code> and <code>len</code> are very common.']),
+ H('2. Dictionaries'),
+ P('A dictionary stores key: value pairs. Look up a value by its key.'),
+ X('71', LN('user = {"name": "Ada", "age": 30}', 'user["city"] = "London"', 'print(user["name"])', 'print(user.get("phone", "none"))', 'for key, value in user.items():', '    print(key, value)')),
+ H('3. List comprehensions'),
+ P('A comprehension builds a list in one line.'),
+ X('71', LN('nums = [1, 2, 3, 4, 5]', 'squares = [n * n for n in nums]', 'evens = [n for n in nums if n % 2 == 0]', 'print(squares)', 'print(evens)')),
+ H('Common mistakes'),
+ UL(['Reading a dictionary key that does not exist raises a KeyError. Use .get().', 'IndexError: asking for an index past the end of a list.', 'Tuples, written (1, 2), cannot be changed after you make them.']),
+ H('Remember'),
+ UL(['Lists are ordered and indexed from 0.', 'Dictionaries look values up by key.', 'Comprehensions are a short way to build lists.'])]);
+FULL('java-classes', [
+ P('A class is a blueprint and an object is something built from it. Classes bundle data (fields) with the actions that use it (methods).'),
+ H('1. A class with fields and a constructor'),
+ X('62', LN('class Dog {', '  String name;', '  int age;', '  Dog(String name, int age) {', '    this.name = name;', '    this.age = age;', '  }', '  void bark() {', '    System.out.println(name + " says woof");', '  }', '}', 'public class Main {', '  public static void main(String[] args) {', '    Dog d = new Dog("Rex", 3);', '    d.bark();', '    System.out.println(d.age);', '  }', '}')),
+ UL(['The constructor has the same name as the class and sets up the object.', '<code>this</code> means the current object.', '<code>new</code> creates an object.']),
+ H('2. Private fields and getters'),
+ P('Mark fields <code>private</code> so only the class can change them. Offer public methods to read or update them safely.'),
+ X('62', LN('class Account {', '  private int balance = 0;', '  void deposit(int amount) {', '    if (amount > 0) balance += amount;', '  }', '  int getBalance() { return balance; }', '}', 'public class Main {', '  public static void main(String[] args) {', '    Account a = new Account();', '    a.deposit(50);', '    a.deposit(-10);', '    System.out.println(a.getBalance());', '  }', '}')),
+ H('3. ArrayList'),
+ X('62', LN('import java.util.ArrayList;', 'public class Main {', '  public static void main(String[] args) {', '    ArrayList<String> names = new ArrayList<>();', '    names.add("Ada");', '    names.add("Linus");', '    System.out.println(names.size() + " " + names.get(0));', '  }', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting new, so the variable stays null.', 'Calling a method on a null object causes a NullPointerException.', 'Using == to compare Strings. Use .equals().']),
+ H('Remember'),
+ UL(['A class is a blueprint and objects are instances.', 'Use private fields with public methods.', 'ArrayList is a resizable list.'])]);
+FULL('sql-design', [
+ P('Good table design keeps data correct. You define the columns, their types and rules called <b>constraints</b>. The examples run in SQLite, so you can try them.'),
+ H('1. Creating a table with constraints'),
+ X('82', LN('CREATE TABLE users (', '  id INTEGER PRIMARY KEY,', '  email TEXT NOT NULL UNIQUE,', '  role TEXT DEFAULT "user"', ');', 'INSERT INTO users (email) VALUES ("ada@example.com");', 'SELECT * FROM users;')),
+ UL(['<code>PRIMARY KEY</code> uniquely identifies each row.', '<code>NOT NULL</code> forbids empty values.', '<code>UNIQUE</code> forbids duplicates.', '<code>DEFAULT</code> fills in a value when you give none.']),
+ H('2. Constraints protect your data'),
+ P('Run this and read the error. The database refuses the second insert because the email must be unique.'),
+ X('82', LN('CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE);', 'INSERT INTO users (email) VALUES ("ada@example.com");', 'INSERT INTO users (email) VALUES ("ada@example.com");')),
+ H('3. Linking tables with a foreign key'),
+ P('A foreign key column points at the primary key of another table, so each order belongs to a real user.'),
+ X('82', LN('CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT);', 'CREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER, total INTEGER,', '  FOREIGN KEY (user_id) REFERENCES users(id));', 'INSERT INTO users VALUES (1, "Ada");', 'INSERT INTO orders VALUES (1, 1, 50);', 'SELECT * FROM orders;')),
+ H('4. Changing tables'),
+ X('82', LN('CREATE TABLE t (id INTEGER);', 'ALTER TABLE t ADD COLUMN note TEXT;', 'INSERT INTO t VALUES (1, "hello");', 'SELECT * FROM t;', 'DROP TABLE t;')),
+ H('Common mistakes'),
+ UL(['Storing a list in one column. Make a second table instead.', 'No primary key, so rows cannot be told apart.', 'DROP TABLE deletes the table and its data for good.']),
+ H('Remember'),
+ UL(['Constraints keep data valid.', 'Primary keys identify rows and foreign keys link tables.', 'ALTER changes a table and DROP deletes it.'])]);
+FULL('html-semantic', [
+ P('Semantic HTML uses tags that describe the meaning of content, not just how it looks. Search engines, screen readers and other developers all understand a semantic page better.'),
+ H('1. Page layout tags'),
+ X('html', LN('<header><h1>My Site</h1><nav><a href="#">Home</a> <a href="#">About</a></nav></header>', '<main>', '  <article>', '    <h2>First post</h2>', '    <p>Some content.</p>', '  </article>', '  <aside>Related links</aside>', '</main>', '<footer>Made with HTML</footer>')),
+ UL(['<code>header</code>: the top of a page or section.', '<code>nav</code>: main navigation links.', '<code>main</code>: the main content (one per page).', '<code>article</code> and <code>section</code>: self-contained or grouped content.', '<code>aside</code> and <code>footer</code>: side content and the bottom.']),
+ H('2. Accessibility'),
+ UL(['Give every meaningful image an <code>alt</code> description.', 'Use real <code>&lt;button&gt;</code> and <code>&lt;a&gt;</code> tags instead of clickable divs.', 'Connect each input with a <code>&lt;label&gt;</code>.', 'Add <code>aria-label</code> when a control has no visible text.']),
+ X('html', LN('<button aria-label="Close menu">X</button>', '<img src="logo.png" alt="CodeVerse logo">', '<label for="n">Name</label> <input id="n">')),
+ H('3. Headings and mobile'),
+ P('Use one <code>h1</code> and keep headings in order (h1, h2, h3) with no skipped levels. Add <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code> in the head so phones show the page at the right size.'),
+ H('Common mistakes'),
+ UL(['Using div for everything.', 'Skipping heading levels to get a smaller font.', 'Empty alt text on images that carry meaning.']),
+ H('Remember'),
+ UL(['Pick tags for their meaning.', 'Alt text, labels and real buttons make pages accessible.', 'The viewport tag makes pages work on phones.'])]);
+FULL('css-adv', [
+ P('Variables, transitions and animations make a site feel modern. The examples include their own HTML so you can edit everything.'),
+ H('1. CSS variables'),
+ P('Define a variable with two dashes and use it with <code>var()</code>. Change one value and the whole site updates.'),
+ X('html', LN('<style>', ':root { --main: #8B5CF6; --radius: 12px; }', '.btn { background: var(--main); color: white; padding: 12px 20px; border: 0; border-radius: var(--radius); }', '</style>', '<button class="btn">Click me</button>')),
+ H('2. Hover and transitions'),
+ P('A <code>:hover</code> rule applies while the mouse is over an element. <code>transition</code> makes the change smooth instead of instant.'),
+ X('html', LN('<style>', '.card { width: 120px; padding: 20px; background: #06B6D4; color: white; transition: transform 0.3s; }', '.card:hover { transform: scale(1.2) rotate(5deg); }', '</style>', '<div class="card">Hover me</div>')),
+ H('3. Keyframe animations'),
+ X('html', LN('<style>', '@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }', '.dot { width: 40px; height: 40px; border-radius: 50%; background: crimson; animation: pulse 1.5s infinite; }', '</style>', '<div class="dot"></div>')),
+ H('4. Responsive styles'),
+ P('<code>@media (max-width: 600px) { ... }</code> applies rules only on small screens. <code>clamp(1rem, 4vw, 2rem)</code> makes a size that grows with the screen between a minimum and a maximum.'),
+ H('Common mistakes'),
+ UL(['Typing var(main) instead of var(--main).', 'Putting transition on the :hover rule only, so it does not animate back.', 'Animating width or height, which can be slow. Prefer transform and opacity.']),
+ H('Remember'),
+ UL(['Variables keep a design consistent.', 'transition smooths changes and keyframes make animations.', 'Media queries and clamp() adapt the page to the screen.'])]);
+
+FULL('js-async', [
+ P('In the browser, JavaScript changes the page through the <b>DOM</b> (Document Object Model) and often waits for slow things like timers or network requests without freezing the page. That waiting is called <b>async</b>. These examples run in a live preview.'),
+ H('1. The DOM: find and change elements'),
+ X('html', LN('<h1 id="title">Hello</h1>', '<button id="btn">Change it</button>', '<script>', '  const title = document.getElementById("title");', '  document.getElementById("btn").addEventListener("click", () => {', '    title.textContent = "You clicked!";', '    title.style.color = "#8B5CF6";', '  });', '</script>')),
+ UL(['<code>getElementById</code> and <code>querySelector</code> find elements.', '<code>textContent</code> changes text and <code>style</code> changes looks.', '<code>addEventListener</code> runs code when something happens.']),
+ H('2. Waiting with setTimeout and Promises'),
+ P('A <b>Promise</b> stands for a value that will arrive later. <code>async</code> functions can <code>await</code> a promise, which pauses only that function.'),
+ X('html', LN('<p id="out">Waiting...</p>', '<script>', '  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));', '  async function run() {', '    await wait(1000);', '    document.getElementById("out").textContent = "Done after 1 second";', '  }', '  run();', '</script>')),
+ H('3. Errors and storage'),
+ P('Wrap risky code in <code>try/catch</code>. <code>localStorage</code> keeps small text values in the browser. <code>fetch(url)</code> returns a promise for a network response.'),
+ X('html', LN('<p id="out"></p>', '<script>', '  try {', '    const data = JSON.parse("not json");', '  } catch (e) {', '    document.getElementById("out").textContent = "Caught: " + e.name;', '  }', '</script>')),
+ H('Common mistakes'),
+ UL(['Using await outside an async function.', 'Running script before the element exists. Put scripts at the end of the body.', 'Forgetting that fetch returns a promise, so you must await it.']),
+ H('Remember'),
+ UL(['The DOM is the page as objects you can change.', 'Promises and await handle waiting.', 'try/catch handles errors.'])]);
+FULL('python-oop', [
+ P('Object-oriented programming groups data and behavior into <b>classes</b>. Python also makes it easy to read files and handle errors.'),
+ H('1. Classes and objects'),
+ X('71', LN('class Dog:', '    def __init__(self, name):', '        self.name = name', '', '    def bark(self):', '        return f"{self.name} says woof"', '', 'd = Dog("Rex")', 'print(d.bark())')),
+ UL(['<code>__init__</code> runs when an object is created.', '<code>self</code> is the object itself and is the first parameter of every method.']),
+ H('2. Inheritance'),
+ X('71', LN('class Animal:', '    def __init__(self, name):', '        self.name = name', '    def speak(self):', '        return "..."', '', 'class Cat(Animal):', '    def speak(self):', '        return f"{self.name} says meow"', '', 'print(Cat("Tom").speak())')),
+ H('3. Errors and files'),
+ X('71', LN('try:', '    print(10 / 0)', 'except ZeroDivisionError:', '    print("Cannot divide by zero")', '', 'with open("note.txt", "w") as f:', '    f.write("hello file")', 'with open("note.txt") as f:', '    print(f.read())')),
+ UL(['<code>with open(...)</code> closes the file for you.', '<code>try/except</code> catches errors so the program keeps going.', '<code>import</code> brings in modules such as math or random.']),
+ H('Common mistakes'),
+ UL(['Forgetting self in a method definition.', 'Catching every error with a bare except, which hides bugs.', 'Not closing files. Use with.']),
+ H('Remember'),
+ UL(['A class is a blueprint and __init__ builds the object.', 'Subclasses inherit from a parent class.', 'Use with for files and try/except for errors.'])]);
+FULL('java-oop2', [
+ P('Real Java programs handle errors, store data in collections and share behavior through inheritance and interfaces.'),
+ H('1. Exceptions'),
+ X('62', LN('public class Main {', '  public static void main(String[] args) {', '    try {', '      int x = 10 / 0;', '    } catch (ArithmeticException e) {', '      System.out.println("Cannot divide by zero");', '    } finally {', '      System.out.println("Always runs");', '    }', '  }', '}')),
+ UL(['<code>try</code> holds risky code and <code>catch</code> handles a specific error.', '<code>finally</code> always runs.', '<code>throw new ...</code> raises an error yourself.']),
+ H('2. HashMap'),
+ X('62', LN('import java.util.HashMap;', 'public class Main {', '  public static void main(String[] args) {', '    HashMap<String, Integer> ages = new HashMap<>();', '    ages.put("Ada", 30);', '    ages.put("Linus", 25);', '    System.out.println(ages.get("Ada"));', '    System.out.println(ages.containsKey("Grace"));', '  }', '}')),
+ H('3. Inheritance and interfaces'),
+ X('62', LN('interface Speaker { void speak(); }', 'class Dog implements Speaker {', '  public void speak() { System.out.println("Woof"); }', '}', 'class Cat implements Speaker {', '  public void speak() { System.out.println("Meow"); }', '}', 'public class Main {', '  public static void main(String[] args) {', '    Speaker[] all = { new Dog(), new Cat() };', '    for (Speaker s : all) s.speak();', '  }', '}')),
+ H('Common mistakes'),
+ UL(['Catching Exception everywhere, which hides real bugs.', 'Forgetting to import java.util classes.', 'Not implementing every method an interface requires.']),
+ H('Remember'),
+ UL(['try/catch/finally handle errors.', 'HashMap stores key-value pairs.', 'Interfaces let different classes be used the same way.'])]);
+FULL('sql-sub', [
+ P('Subqueries, views and other tools let you answer harder questions. Each example creates its own small tables.'),
+ H('1. Subqueries'),
+ P('A subquery is a query inside another query. This one finds users who have at least one order.'),
+ X('82', LN('CREATE TABLE users (id INTEGER, name TEXT);', 'CREATE TABLE orders (id INTEGER, user_id INTEGER, total INTEGER);', 'INSERT INTO users VALUES (1, "Ada"), (2, "Linus"), (3, "Grace");', 'INSERT INTO orders VALUES (1, 1, 50), (2, 2, 20);', 'SELECT name FROM users WHERE id IN (SELECT user_id FROM orders);')),
+ H('2. Views'),
+ P('A view saves a query under a name, so you can use it like a table.'),
+ X('82', LN('CREATE TABLE orders (id INTEGER, total INTEGER);', 'INSERT INTO orders VALUES (1, 50), (2, 250), (3, 500);', 'CREATE VIEW big_orders AS SELECT * FROM orders WHERE total > 100;', 'SELECT * FROM big_orders;')),
+ H('3. CASE, COALESCE and UNION'),
+ X('82', LN('CREATE TABLE p (name TEXT, score INTEGER);', 'INSERT INTO p VALUES ("Ada", 92), ("Linus", 70), ("Grace", NULL);', 'SELECT name,', '  CASE WHEN score >= 90 THEN "A" WHEN score >= 60 THEN "B" ELSE "none" END AS grade,', '  COALESCE(score, 0) AS safe_score', 'FROM p;')),
+ UL(['<code>CASE</code> gives different values depending on conditions.', '<code>COALESCE</code> returns the first value that is not NULL.', '<code>UNION</code> stacks the results of two queries.', '<code>LIKE "A%"</code> matches text that starts with A.']),
+ H('Common mistakes'),
+ UL(['A subquery used with = must return one value. Use IN for many.', 'Comparing to NULL with =. Use IS NULL.', 'Forgetting that a view always shows current data, not a copy.']),
+ H('Remember'),
+ UL(['Subqueries nest queries.', 'Views save queries.', 'CASE and COALESCE handle conditions and missing values.'])]);
+FULL('c-basics', [
+ P('C is a fast, low-level language created in the 1970s. Operating systems, game engines and embedded devices are written in it. It gives you direct control of memory, so it teaches how computers really work.'),
+ H('1. Your first program'),
+ P('A C program includes headers, then starts at <code>main</code>. <code>printf</code> prints text. Every statement ends with a semicolon.'),
+ X('50', LN('#include <stdio.h>', '', 'int main() {', '    printf("Hello, CodeVerse!\\n");', '    return 0;', '}')),
+ UL(['<code>#include &lt;stdio.h&gt;</code> brings in printf.', '<code>int main()</code> is where the program starts.', '<code>\\n</code> is a new line and <code>return 0</code> means success.']),
+ H('2. Variables and types'),
+ P('C needs a type for each variable: <code>int</code> (whole number), <code>float</code> and <code>double</code> (decimals) and <code>char</code> (one character). <code>printf</code> uses placeholders: %d for int, %f for decimals, %c for char.'),
+ X('50', LN('#include <stdio.h>', 'int main() {', '    int age = 20;', '    double price = 4.5;', '    char grade = \'A\';', '    printf("%d %.1f %c\\n", age, price, grade);', '    return 0;', '}')),
+ H('3. Decisions'),
+ X('50', LN('#include <stdio.h>', 'int main() {', '    int score = 82;', '    if (score >= 90) printf("A\\n");', '    else if (score >= 80) printf("B\\n");', '    else printf("Keep going\\n");', '    return 0;', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting the semicolon.', 'Using the wrong placeholder, like %d for a double.', 'Using = in an if when you mean ==.']),
+ H('Remember'),
+ UL(['Programs start in main and are compiled.', 'Every variable needs a type.', 'printf placeholders must match the types.'])]);
+FULL('cpp-basics', [
+ P('C++ builds on C and adds classes, strings and a rich standard library. It powers games, browsers and high-performance software.'),
+ H('1. Your first program'),
+ X('54', LN('#include <iostream>', 'using namespace std;', '', 'int main() {', '    cout << "Hello, CodeVerse!" << endl;', '    return 0;', '}')),
+ UL(['<code>cout</code> prints and <code>&lt;&lt;</code> sends values to it.', '<code>endl</code> ends the line.', '<code>using namespace std;</code> lets you write cout instead of std::cout.']),
+ H('2. Variables and strings'),
+ X('54', LN('#include <iostream>', '#include <string>', 'using namespace std;', 'int main() {', '    int age = 20;', '    double price = 4.5;', '    string name = "Ada";', '    bool ok = true;', '    cout << name << " " << age << " " << price << " " << ok << endl;', '    cout << name.size() << endl;', '    return 0;', '}')),
+ H('3. Decisions and loops'),
+ X('54', LN('#include <iostream>', 'using namespace std;', 'int main() {', '    for (int i = 1; i <= 3; i++) {', '        if (i % 2 == 0) cout << i << " is even" << endl;', '        else cout << i << " is odd" << endl;', '    }', '    return 0;', '}')),
+ H('Common mistakes'),
+ UL(['Forgetting #include for what you use.', 'Using single quotes for strings. Strings use double quotes.', 'Missing semicolons, especially after classes.']),
+ H('Remember'),
+ UL(['cout prints and cin reads.', 'string is easier than C char arrays.', 'Braces mark blocks of code.'])]);
+
 /* ---------- achievements, careers, practice, projects ---------- */
 const ACH = [['First Steps', 'Complete a lesson', s => Object.keys(s.done).length >= 1], ['Scholar', 'Complete 3 lessons', s => Object.keys(s.done).length >= 3], ['XP 100', 'Earn 100 XP', s => s.xp >= 100], ['XP 500', 'Earn 500 XP', s => s.xp >= 500],
   ['On Fire', '3-day streak', s => s.streak >= 3], ['Builder', 'Finish a project', s => Object.keys(s.projects || {}).length >= 1], ['Problem Solver', 'Solve 3 challenges', s => Object.keys(s.practice || {}).length >= 3]];
-const CAREERS = { 'Web Developer': ['html-basics', 'js-variables'], 'Backend Developer': ['python-basics', 'js-variables'], 'Data Engineer': ['python-basics'], 'Mobile Developer': ['js-variables'] };
-const PRACTICE = [{ id: 'p1', t: 'Print the numbers 1 to 5, one per line.', exp: '1\n2\n3\n4\n5' }, { id: 'p2', t: 'Read a number from stdin and print its double.', stdin: '21', exp: '42' }, { id: 'p3', t: 'Print the reverse of "codeverse".', exp: 'esrevedoc' }];
+const CAREERS = { 'Web Developer': ['html-basics', 'html-forms', 'html-semantic', 'css-basics', 'css-layout', 'css-adv', 'js-variables', 'js-functions', 'js-objects', 'js-drills', 'js-async', 'php-basics', 'php-functions', 'php-arrays', 'php-drills', 'php-web'], 'Backend Developer': ['python-basics', 'python-functions', 'python-collections', 'python-drills', 'python-oop', 'sql-basics', 'sql-joins', 'sql-design', 'sql-sub', 'java-basics', 'java-methods', 'java-classes', 'java-drills', 'java-oop2', 'go-basics', 'go-functions', 'go-structs', 'go-drills', 'go-conc', 'ruby-basics', 'ruby-functions', 'ruby-classes', 'ruby-drills', 'ruby-adv', 'csharp-basics', 'csharp-functions', 'csharp-classes', 'csharp-drills', 'csharp-async'], 'Data Engineer': ['python-basics', 'python-functions', 'python-collections', 'python-drills', 'python-oop', 'sql-basics', 'sql-joins', 'sql-design', 'sql-sub'], 'Mobile Developer': ['java-basics', 'java-methods', 'java-classes', 'java-drills', 'java-oop2', 'kotlin-basics', 'kotlin-functions', 'kotlin-classes', 'kotlin-drills', 'kotlin-adv', 'swift-basics', 'swift-functions', 'swift-structs', 'swift-drills', 'swift-adv', 'dart-basics', 'dart-functions', 'dart-classes', 'dart-drills', 'dart-async', 'js-variables', 'js-functions', 'js-objects', 'js-drills', 'js-async'], 'Systems Programmer': ['c-basics', 'c-functions', 'c-arrays', 'c-drills', 'c-memory', 'cpp-basics', 'cpp-functions', 'cpp-classes', 'cpp-drills', 'cpp-stl', 'rust-basics', 'rust-functions', 'rust-structs', 'rust-drills', 'rust-own', 'java-basics', 'python-basics'] };
+const PRACTICE = [{ id: 'p1', t: 'Print the numbers 1 to 5, one per line.', exp: '1\n2\n3\n4\n5' }, { id: 'p2', t: 'Read a number from stdin and print its double.', stdin: '21', exp: '42' }, { id: 'p3', t: 'Print the reverse of "codeverse".', exp: 'esrevedoc' },
+  { id: 'p4', t: 'Read two numbers (one per line) and print their sum.', stdin: '3\n4', exp: '7' }, { id: 'p5', t: 'Read a number and print its square.', stdin: '9', exp: '81' }, { id: 'p6', t: 'Print exactly: Hello, CodeVerse!', exp: 'Hello, CodeVerse!' },
+  { id: 'p7', t: 'Read a word and print it in uppercase.', stdin: 'code', exp: 'CODE' }, { id: 'p8', t: 'Read n and print even or odd.', stdin: '8', exp: 'even' }, { id: 'p9', t: 'Read n and print the sum of 1 to n.', stdin: '10', exp: '55' },
+  { id: 'p10', t: 'Read n and print n factorial.', stdin: '5', exp: '120' }, { id: 'p11', t: 'Read a word and print how many letters it has.', stdin: 'verse', exp: '5' }, { id: 'p12', t: 'Read n and print FizzBuzz if divisible by 3 and 5, Fizz if by 3, Buzz if by 5, else n.', stdin: '15', exp: 'FizzBuzz' }];
 const PROJECTS = [['todo', 'Todo App', 'Build a todo list with add, delete, and saving in localStorage.'], ['weather', 'Weather Dashboard', 'Fetch a public weather API and show a 5-day forecast.'], ['quizapp', 'Quiz Game', 'Make a timed multiple-choice quiz with scoring.']];
 
 /* ---------- real code execution (Judge0) ---------- */
@@ -115,6 +653,20 @@ function touchStreak() {
 $('#lo').onclick = async () => { if (FB) await FB.signOut(FB.auth); user = null; route(); };
 
 /* ---------- views ---------- */
+function tryIt(root) {
+  root.querySelectorAll('pre[data-try]').forEach(pre => {
+    const mode = pre.dataset.try, code = pre.textContent, box = document.createElement('div');
+    box.innerHTML = '<textarea spellcheck="false" style="min-height:90px"></textarea><button class="btn">▶ Try it</button><iframe hidden sandbox="allow-scripts"></iframe><pre hidden></pre>';
+    const ta = box.querySelector('textarea'), fr = box.querySelector('iframe'), out = box.querySelector('pre'), btn = box.querySelector('button');
+    ta.value = code; ta.rows = Math.min(14, code.split('\n').length + 1);
+    btn.onclick = async () => {
+      if (mode === 'html') { fr.hidden = false; fr.srcdoc = ta.value; return; }
+      if (mode === 'css') { fr.hidden = false; fr.srcdoc = '<style>' + ta.value + '</style><h1>Heading</h1><p>A paragraph with a <a href="#">link</a>.</p><div class="box">A box</div>'; return; }
+      out.hidden = false; out.textContent = 'Running…'; btn.disabled = true; out.textContent = (await run(+mode, ta.value)).out; btn.disabled = false;
+    };
+    pre.replaceWith(box);
+  });
+}
 const V = {};
 V.login = () => {
   M.innerHTML = `<div class="card" style="max-width:420px;margin:10vh auto;text-align:center"><h1 class="logo">&lt;/&gt; CodeVerse</h1><p>Learn to code. Sign in or register with Google.</p>
@@ -123,8 +675,8 @@ V.login = () => {
 };
 V.dashboard = async () => {
   regen(); const n = Object.keys(S.done).length;
-  M.innerHTML = `<div class="grid"><div class="card">❤ Hearts<div class="stat" id="h"></div><small id="nx"></small></div><div class="card">⭐ XP<div class="stat">${S.xp}</div></div><div class="card">🔥 Streak<div class="stat">${S.streak} days</div></div></div>
-  <div class="card"><b>Career path</b><select id="car">${['', 'Web Developer', 'Backend Developer', 'Data Engineer', 'Mobile Developer'].map(c => `<option ${c === S.career ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+  M.innerHTML = `<div class="hero"><h1>Welcome back, ${(S.name || "Dev").split(" ")[0]}</h1><p>${S.career ? S.career + " path" : "Pick a career path to get started"} · keep your streak alive</p></div><div class="grid"><div class="card">❤ Hearts<div class="stat" id="h"></div><small id="nx"></small></div><div class="card">⭐ XP<div class="stat">${S.xp}</div></div><div class="card">🔥 Streak<div class="stat">${S.streak} days</div></div></div>
+  <div class="card"><b>Career path</b><select id="car">${['', ...Object.keys(CAREERS)].map(c => `<option ${c === S.career ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
   <div class="card"><b>Progress</b><div class="bar"><i style="width:${n / LESSONS.length * 100}%"></i></div><p>${n}/${LESSONS.length} lessons complete</p><a class="btn" href="#lesson">Continue learning</a></div>
   <div class="card"><b>🏆 Leaderboard</b><ol id="lb">${user ? 'Loading…' : '<li>Sign in to see it</li>'}</ol></div>`;
   $('#car').onchange = e => { S.career = e.target.value; save(); };
@@ -133,10 +685,11 @@ V.dashboard = async () => {
   if (user) try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'users'), FB.orderBy('xp', 'desc'), FB.limit(10))); $('#lb').innerHTML = r.docs.map(d => `<li>${d.data().name} — ${d.data().xp} XP</li>`).join(''); } catch (e) { $('#lb').textContent = 'Leaderboard unavailable'; }
 };
 V.lesson = id => {
-  if (!id) { M.innerHTML = '<h2>Lessons</h2>' + LESSONS.map(l => `<div class="card"><b>${l.title}</b> ${S.done[l.id] ? '✅' : ''}<br><a class="btn" href="#lesson/${l.id}">Open</a></div>`).join(''); return; }
+  if (!id) { const gs = [...new Set(LESSONS.map(l => l.lang))];
+    M.innerHTML = '<h2>Courses</h2>' + gs.map(g => `<h3>${g}</h3>` + LESSONS.filter(l => l.lang === g).map(l => `<div class="card"><span class="tag">${g}</span> <b>${l.title}</b> ${S.done[l.id] ? '✅' : ''}<p style="margin:6px 0;color:#9CA3AF">10 questions · ${l.xp} XP</p><a class="btn" href="#lesson/${l.id}" style="display:inline-block;text-decoration:none">${S.done[l.id] ? 'Review' : 'Start'}</a></div>`).join('')).join(''); return; }
   const L = LESSONS.find(l => l.id === id) || LESSONS[0]; let i = 0, right = 0, left = 60;
   M.innerHTML = `<div class="card"><h2>${L.title}</h2>${L.body}<button class="btn" id="go">Start quiz (10 questions)</button></div>`;
-  $('#go').onclick = ask;
+  tryIt(M); $('#go').onclick = ask;
   function ask() {
     clearInterval(qTimer); regen();
     if (S.hearts <= 0) return M.innerHTML = '<div class="card">No hearts left 💔 One regenerates every 60 seconds.</div>';
@@ -205,14 +758,19 @@ V.settings = () => {
     C.j0url = $('#u').value.trim().replace(/\/$/, ''); C.j0key = $('#k').value.trim(); C.ak = $('#a').value.trim(); C.prov = $('#pv2').value; C.gk = $('#gk').value.trim(); C.gm = $('#gm').value.trim(); saveC(); location.hash = 'dashboard'; location.reload(); };
 };
 V.career = () => {
-  M.innerHTML = `<h2>Career path</h2><div class="card"><select id="c">${['', ...Object.keys(CAREERS)].map(c => `<option ${c === S.career ? 'selected' : ''}>${c}</option>`).join('')}</select></div><div id="road"></div>`;
-  const draw = () => { const ids = CAREERS[S.career] || []; $('#road').innerHTML = ids.length ? ids.map((id, n) => { const l = LESSONS.find(x => x.id === id); return `<div class="card">${n + 1}. <b>${l.title}</b> ${S.done[id] ? '✅' : ''} <a href="#lesson/${id}">Open</a></div>`; }).join('') : '<p>Pick a career to see your roadmap.</p>'; };
-  $('#c').onchange = e => { S.career = e.target.value; save(); draw(); }; draw();
+  const INFO = { 'Web Developer': 'Build websites and web apps', 'Backend Developer': 'Servers, databases and APIs', 'Data Engineer': 'Move and shape data', 'Mobile Developer': 'Apps for phones', 'Systems Programmer': 'Fast, low-level software' };
+  const draw = () => {
+    const ids = CAREERS[S.career] || [], dn = ids.filter(x => S.done[x]).length;
+    M.innerHTML = '<h2>Choose your career path</h2><div class="grid">' + Object.keys(CAREERS).map(c => `<div class="card pick ${c === S.career ? 'on' : ''}" data-c="${c}"><b>${c}</b><p style="color:#9CA3AF;margin:6px 0">${INFO[c]}</p>${[...new Set(CAREERS[c].map(x => LESSONS.find(l => l.id === x).lang))].map(g => `<span class="tag">${g}</span> `).join('')}</div>`).join('') + '</div>' +
+      (ids.length ? `<h3>${S.career} roadmap</h3><div class="bar"><i style="width:${dn / ids.length * 100}%"></i></div>` + ids.map((id, n) => { const l = LESSONS.find(x => x.id === id); return `<div class="card"><span class="tag">Step ${n + 1}</span> <b>${l.title}</b> ${S.done[id] ? '✅' : ''}<br><a href="#lesson/${id}">${S.done[id] ? 'Review' : 'Start'}</a></div>`; }).join('') : '<p>Pick a career to see your roadmap.</p>');
+    M.querySelectorAll('.pick').forEach(e => e.onclick = () => { S.career = e.dataset.c; save(); draw(); });
+  };
+  draw();
 };
 V.practice = () => {
   S.practice = S.practice || {}; let end = 0, tm;
   M.innerHTML = `<h2>Coding practice</h2><div class="card row"><input id="min" type="number" min="1" value="10" style="width:80px"> min <button class="btn alt" id="st">Start timer</button><b id="cd"></b></div>` +
-   PRACTICE.map(c => `<div class="card"><b>${c.t}</b> ${S.practice[c.id] ? '✅' : ''}<select id="l${c.id}" style="width:auto"><option value="71">Python</option><option value="63">JavaScript</option></select><textarea id="s${c.id}" rows="4"></textarea><button class="btn" data-id="${c.id}">Run &amp; check</button><pre id="o${c.id}" hidden></pre></div>`).join('');
+   PRACTICE.map(c => `<div class="card"><b>${c.t}</b> ${S.practice[c.id] ? '✅' : ''}<select id="l${c.id}" style="width:auto"><option value="71">Python</option><option value="63">JavaScript</option><option value="62">Java (class Main)</option><option value="54">C++</option><option value="50">C</option><option value="60">Go</option><option value="72">Ruby</option><option value="68">PHP</option></select><textarea id="s${c.id}" rows="4"></textarea><button class="btn" data-id="${c.id}">Run &amp; check</button><pre id="o${c.id}" hidden></pre></div>`).join('');
   $('#st').onclick = () => { end = Date.now() + $('#min').value * 60000; clearInterval(tm); tm = setInterval(() => { const r = Math.round((end - Date.now()) / 1000); if (!$('#cd')) return clearInterval(tm); $('#cd').textContent = r > 0 ? ' ' + Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0') : " ⏰ Time's up!"; if (r <= 0) clearInterval(tm); }, 500); };
   M.querySelectorAll('button[data-id]').forEach(b => b.onclick = async () => {
     const c = PRACTICE.find(x => x.id === b.dataset.id), o = $('#o' + c.id); if (end && Date.now() > end) { o.hidden = false; o.textContent = "Time's up — restart the timer."; return; }
