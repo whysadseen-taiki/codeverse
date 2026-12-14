@@ -21,7 +21,7 @@ const $ = s => document.querySelector(s), M = $('#main');
 const C = JSON.parse(localStorage.cv_cfg || '{}'), saveC = () => localStorage.cv_cfg = JSON.stringify(C);
 /* OWNER SETUP: fill these in once, then users only sign in with Google. Anything here is visible to site visitors, so only use free-tier keys. */
 const CFG = {
-  fb: null,                          // paste your Firebase config object, e.g. {apiKey:"...",authDomain:"...",projectId:"...",appId:"..."}
+  fb: {apiKey:"AIzaSyDLGn3vR5JwIjvWaX6bIjFhRLCAqiMtQmg",authDomain:"codeverse-c8490.firebaseapp.com",projectId:"codeverse-c8490",appId:"1:598896523966:web:7dbfc6ad1071cfa921fcef"},
   gk: '',                            // free Gemini key (restrict it to your website in Google Cloud)
   gm: 'gemini-2.5-flash',            // Gemini model name
   j0url: 'https://ce.judge0.com',    // public Judge0 server (no key needed); or your RapidAPI URL
