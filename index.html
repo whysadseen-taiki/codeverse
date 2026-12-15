@@ -18,6 +18,10 @@ nav{backdrop-filter:blur(10px);background:#111827dd;flex-wrap:nowrap;overflow-x:
 .hero{padding:22px;border-radius:18px;margin:12px 0;background:linear-gradient(120deg,#8B5CF6,#3B82F6 60%,#06B6D4)}.hero h1{margin:0 0 4px;font-size:1.5rem}.hero p{margin:0;opacity:.92}
 .tag{display:inline-block;padding:2px 10px;border-radius:99px;background:#8B5CF622;color:#c4b5fd;font-size:.75rem}.pick{cursor:pointer}.pick.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 22px #06B6D433}
 .btn{box-shadow:0 4px 16px #8B5CF640}a.btn{color:#fff}h2,h3{margin:18px 0 8px}
+.lp-hero{text-align:center;padding:28px 8px 8px}.lp-hero h1{font-size:2rem;margin:0 0 8px;line-height:1.2}.lp-hero p{color:#9CA3AF;max-width:560px;margin:0 auto 16px}
+.lp-stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0}.lp-stats div{background:var(--bg2);border:1px solid #1f2937;border-radius:12px;padding:10px 16px}.lp-stats b{display:block;font-size:1.4rem;color:var(--c)}
+.lp-feats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.lp-feats .card{margin:0}.lp-feats svg{width:100%;height:auto;display:block;border-radius:10px;margin-bottom:10px;background:var(--bg)}.lp-feats h3{margin:0 0 4px}.lp-feats p{margin:0;color:#9CA3AF}
+.lp-do{padding-left:20px;color:#cbd5e1}.lp-do li{margin:6px 0}
 </style></head><body>
 <nav id="nav" hidden><span class="logo">&lt;/&gt; CodeVerse</span><a href="#dashboard">Dashboard</a><a href="#lesson">Lessons</a><a href="#career">Career</a><a href="#practice">Practice</a><a href="#playground">Playground</a><a href="#projects">Projects</a><a href="#profile">Profile</a><a href="#settings">Settings</a><span class="sp"></span><span id="hb"></span><a id="lo">Logout</a></nav>
 <div class="wrap" id="main">Loading…</div>
@@ -1194,8 +1198,34 @@ function tryIt(root) {
 }
 const V = {};
 V.login = () => {
-  M.innerHTML = `<div class="card" style="max-width:420px;margin:10vh auto;text-align:center"><h1 class="logo">&lt;/&gt; CodeVerse</h1><p>Learn to code. Sign in or register with Google.</p>
+  const F = (t, b) => `<svg viewBox="0 0 320 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${t}"><rect width="320" height="170" fill="#0B0F19"/>${b}</svg>`;
+  const box = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${c || '#111827'}" stroke="#1f2937"/>`;
+  const tx = (x, y, t, c, z, w) => `<text x="${x}" y="${y}" fill="${c || '#F9FAFB'}" font-size="${z || 12}" font-family="system-ui,sans-serif" font-weight="${w || 400}">${t}</text>`;
+  const PIC = {
+    dash: F('Dashboard with hearts, XP and streak', box(12, 12, 296, 28) + tx(24, 31, 'Welcome back, Dev', '#F9FAFB', 14, 700) + box(12, 50, 94, 52) + tx(22, 68, '❤ Hearts', '#9CA3AF', 10) + tx(22, 92, '15/15', '#06B6D4', 18, 800) + box(113, 50, 94, 52) + tx(123, 68, '⭐ XP', '#9CA3AF', 10) + tx(123, 92, '240', '#06B6D4', 18, 800) + box(214, 50, 94, 52) + tx(224, 68, '🔥 Streak', '#9CA3AF', 10) + tx(224, 92, '5 days', '#06B6D4', 18, 800) + box(12, 112, 296, 46) + tx(24, 130, 'Progress', '#F9FAFB', 11, 700) + '<rect x="24" y="138" width="272" height="8" rx="4" fill="#1f2937"/><rect x="24" y="138" width="130" height="8" rx="4" fill="#8B5CF6"/>'),
+    quiz: F('A timed quiz question', tx(14, 24, 'Which tag makes a link?', '#F9FAFB', 14, 700) + tx(268, 24, '0:42', '#F59E0B', 12, 700) + box(14, 40, 292, 28) + tx(26, 59, '&lt;link&gt;') + box(14, 76, 292, 28, '#064e3b') + '<rect x="14" y="76" width="292" height="28" rx="8" fill="none" stroke="#10b981"/>' + tx(26, 95, '&lt;a&gt;  ✓', '#6ee7b7') + box(14, 112, 292, 28) + tx(26, 131, '&lt;href&gt;') + tx(14, 160, 'Question 3 of 10', '#9CA3AF', 10)),
+    play: F('Code playground with Run button', box(10, 10, 300, 100, '#1e1e1e') + tx(20, 32, 'def greet(name):', '#569cd6', 12) + tx(34, 50, 'return "Hello " + name', '#ce9178', 12) + tx(20, 74, 'print(greet("CodeVerse"))', '#dcdcaa', 12) + '<rect x="236" y="16" width="64" height="22" rx="6" fill="#3B82F6"/>' + tx(248, 31, '▶ Run', '#fff', 11, 700) + box(10, 118, 300, 42, '#000') + tx(20, 144, 'Hello CodeVerse', '#6ee7b7', 13)),
+    ai: F('AI tutor chat', box(10, 12, 230, 40) + tx(20, 30, 'Why does my loop never stop?', '#F9FAFB', 11) + tx(20, 44, 'while i &lt; 5: print(i)', '#ce9178', 10) + '<rect x="70" y="64" width="240" height="64" rx="8" fill="#2e1065" stroke="#8B5CF6"/>' + tx(80, 82, '🤖 You never change i.', '#F9FAFB', 11, 700) + tx(80, 98, 'Add i += 1 inside the loop', '#ddd6fe', 11) + tx(80, 114, 'so the condition can end.', '#ddd6fe', 11) + box(10, 136, 300, 24) + tx(20, 152, 'Ask about your code…', '#6B7280', 11)),
+    career: F('Career paths', ['Web Developer', 'Backend Developer', 'Data Engineer', 'Mobile Developer'].map((c, i) => box(12 + (i % 2) * 150, 14 + Math.floor(i / 2) * 76, 146, 68, i === 0 ? '#2e1065' : '#111827') + tx(22 + (i % 2) * 150, 38 + Math.floor(i / 2) * 76, c, '#F9FAFB', 12, 700) + tx(22 + (i % 2) * 150, 56 + Math.floor(i / 2) * 76, ['HTML · CSS · JS', 'Python · SQL', 'Python · SQL', 'Java · Kotlin'][i], '#06B6D4', 10)).join('')),
+    board: F('Leaderboard', tx(14, 26, '🏆 Leaderboard', '#F9FAFB', 14, 700) + [['1', 'Aisha', '980'], ['2', 'Marco', '910'], ['3', 'Lin', '875'], ['4', 'You', '240']].map((r, i) => box(12, 38 + i * 30, 296, 26, i === 3 ? '#2e1065' : '#111827') + tx(24, 56 + i * 30, r[0] + '.  ' + r[1], '#F9FAFB', 12) + tx(244, 56 + i * 30, r[2] + ' XP', '#06B6D4', 12, 700)).join(''))
+  };
+  const feat = (p, h, t) => `<div class="card">${PIC[p]}<h3>${h}</h3><p>${t}</p></div>`;
+  const langs = [...new Set(LESSONS.map(l => l.lang))].length;
+  M.innerHTML = `<div class="lp-hero"><h1 class="logo">&lt;/&gt; CodeVerse</h1><h2 style="margin:0 0 8px">Learn to code by doing, not just reading</h2><p>Short lessons, timed quizzes, a live code playground and an AI tutor that explains your mistakes. Pick a career path and level up one day at a time.</p><button class="btn" id="top-go">Get started free</button></div>
+  <div class="lp-stats"><div><b>${LESSONS.length}</b>lessons</div><div><b>${langs}</b>languages taught</div><div><b>${Object.keys(LANGS).length}+</b>languages you can run</div><div><b>AI</b>tutor built in</div></div>
+  <h2 style="text-align:center">What's inside</h2>
+  <div class="lp-feats">
+    ${feat('dash', 'Your dashboard', 'See your XP, hearts and daily streak at a glance, and how far you are through the course.')}
+    ${feat('quiz', 'Lessons and timed quizzes', 'Read a short lesson, then answer a 10-question quiz against the clock to earn XP.')}
+    ${feat('play', 'Live code playground', 'Write and run real code in the browser. HTML, CSS and JavaScript show a live preview.')}
+    ${feat('ai', 'AI tutor', 'Stuck? Ask the tutor about your code and get a plain-English explanation.')}
+    ${feat('career', 'Career paths', 'Choose Web, Backend, Data, Mobile or Systems and follow lessons picked for that job.')}
+    ${feat('board', 'Leaderboard and portfolio', 'Compete with other learners for the top spot and keep a portfolio of your finished projects.')}
+  </div>
+  <div class="card" style="margin-top:18px"><h3 style="margin-top:0">What you can do here</h3><ul class="lp-do"><li>Learn ${langs} languages from the basics, step by step</li><li>Run code in ${Object.keys(LANGS).length}+ languages without installing anything</li><li>Build a streak and earn XP and hearts as you practise</li><li>Set a practice timer to stay focused</li><li>Ask the AI tutor when you get stuck</li><li>Show off your progress on the leaderboard and in your portfolio</li></ul></div>
+  <div class="card" id="signin" style="max-width:420px;margin:18px auto;text-align:center"><h2 class="logo" style="margin-top:0">Ready to start?</h2><p>Sign in or register with Google. It takes a few seconds.</p>
   ${C.fb ? '<button class="btn" id="g">Continue with Google</button>' : '<p>First, add your Firebase config.</p><a href="#settings">Open Settings</a>'}<p id="e" style="color:#f87171"></p></div>`;
+  $('#top-go').onclick = () => $('#signin').scrollIntoView({ behavior: 'smooth' });
   if (C.fb) $('#g').onclick = async () => { try { await FB.signInWithPopup(FB.auth, new FB.GoogleAuthProvider()); location.hash = 'dashboard'; route(); } catch (x) { $('#e').textContent = x.message; } };
 };
 V.dashboard = async () => {
