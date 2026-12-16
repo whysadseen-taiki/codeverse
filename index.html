@@ -26,8 +26,11 @@ body.light{--bg:#F8FAFC;--bg2:#FFFFFF;--t:#0F172A;color-scheme:light}
 body.light .card,body.light .lp-stats div{background:#fff;border-color:#e2e8f0}body.light nav{background:#ffffffe6;border-color:#e2e8f0}body.light nav a{color:#334155}body.light nav a:hover{background:#8B5CF622;color:#0f172a}
 body.light textarea,body.light select,body.light input,body.light .opt{border-color:#cbd5e1}body.light .btn.alt{background:#e2e8f0;color:#0f172a}body.light .bar{background:#e2e8f0}body.light a{color:#0e7490}body.light a.btn{color:#fff}
 body.light .opt.ok{background:#d1fae5}body.light .opt.bad{background:#fee2e2}body.light pre{background:#0f172a;color:#e2e8f0}body.light #ed{border-color:#cbd5e1}body.light [style*="9CA3AF" i]{color:#64748b!important}body.light .lp-do{color:#334155}
+.map{margin:12px 0 12px 12px;border-left:3px solid #1f2937;padding-left:20px}.mp{position:relative;margin:0 0 14px}.mp:before{content:'○';position:absolute;left:-33px;top:-2px;width:24px;height:24px;border-radius:50%;background:var(--bg);border:2px solid #374151;color:#6B7280;font-size:13px;display:flex;align-items:center;justify-content:center}.mp.ok:before{content:'✓';background:#10b981;border-color:#10b981;color:#fff}.mp.now:before{content:'▶';background:#8B5CF6;border-color:#8B5CF6;color:#fff;box-shadow:0 0 0 4px #8B5CF633}.mp.now>b{color:var(--c)}
+body.light .map{border-color:#cbd5e1}body.light .mp:before{border-color:#cbd5e1}body.light svg circle[stroke="#1f2937"]{stroke:#e2e8f0}
+.fcard{min-height:120px;display:flex;flex-direction:column;justify-content:center;text-align:center}.fcard h3{margin:6px 0}.gl dt{font-weight:700;color:var(--c)}.gl dd{margin:2px 0 12px}
 </style></head><body><script>if(localStorage.cv_theme==='light')document.body.classList.add('light')</script>
-<nav id="nav" hidden><span class="logo">&lt;/&gt; CodeVerse</span><a href="#dashboard">Dashboard</a><a href="#lesson">Lessons</a><a href="#career">Career</a><a href="#practice">Practice</a><a href="#daily">Daily</a><a href="#playground">Playground</a><a href="#projects">Projects</a><a href="#profile">Profile</a><a href="#friends">Friends</a><a href="#certs">Certificates</a><a href="#settings">Settings</a><span class="sp"></span><span id="hb"></span><a id="th" title="Light or dark">🌓</a><a id="lo">Logout</a></nav>
+<nav id="nav" hidden><span class="logo">&lt;/&gt; CodeVerse</span><a href="#dashboard">Dashboard</a><a href="#lesson">Lessons</a><a href="#career">Career</a><a href="#practice">Practice</a><a href="#daily">Daily</a><a href="#flash">Flashcards</a><a href="#glossary">Glossary</a><a href="#playground">Playground</a><a href="#projects">Projects</a><a href="#profile">Profile</a><a href="#friends">Friends</a><a href="#more">More</a><a href="#settings">Settings</a><span class="sp"></span><span id="hb"></span><a id="th" title="Light or dark">🌓</a><a id="lo">Logout</a></nav>
 <div class="wrap" id="main">Loading…</div>
 <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
 <script type="module">
@@ -59,10 +62,23 @@ function regen() {
   if (n > 0) { S.hearts = Math.min(MAX, S.hearts + n); S.heartsAt += n * REGEN; }
 }
 function lose() { regen(); if (S.hearts === MAX) S.heartsAt = Date.now(); S.hearts = Math.max(0, S.hearts - 1); }
+function pubOf() {
+  return {
+    name: String(S.name || 'Dev').slice(0, 100), avatar: S.avatar || '', bio: String(S.bio || '').slice(0, 160),
+    xp: S.xp || 0, streak: S.streak || 0, lvl: levelOf(S.xp || 0),
+    badges: ACH.filter(a => { try { return a[2](S); } catch (e) { return false; } }).map(a => a[0]),
+    doneCount: Object.keys(S.done || {}).length, act: (S.act || []).slice(0, 15), showcase: !!S.showcase,
+    projects: S.showcase ? (S.projects || {}) : {}, duels: (S.duels || []).slice(0, 20), career: S.career || ''
+  };
+}
 async function save() {
-  checkBadges();
+  checkBadges(); checkLevel();
   localStorage.cv_state = JSON.stringify(S);
-  if (user) try { await FB.setDoc(FB.doc(FB.db, 'users', user.uid), S); } catch (e) { console.error(e); }
+  if (user) try {
+    await FB.setDoc(FB.doc(FB.db, 'users', user.uid), S);
+    const pub = pubOf(), key = JSON.stringify(pub);
+    if (key !== save.last) { await FB.setDoc(FB.doc(FB.db, 'profiles', user.uid), { ...pub, updated: Date.now() }); save.last = key; }
+  } catch (e) { console.error(e); }
 }
 setInterval(() => { regen(); $('#hb').textContent = '❤ ' + S.hearts + '/15'; }, 1000);
 
@@ -1171,7 +1187,28 @@ FULL('dart-async', [
 /* ---------- achievements, careers, practice, projects ---------- */
 const ACH = [['First Steps', 'Complete a lesson', s => Object.keys(s.done).length >= 1], ['Scholar', 'Complete 3 lessons', s => Object.keys(s.done).length >= 3], ['XP 100', 'Earn 100 XP', s => s.xp >= 100], ['XP 500', 'Earn 500 XP', s => s.xp >= 500],
   ['On Fire', '3-day streak', s => s.streak >= 3], ['Builder', 'Finish a project', s => Object.keys(s.projects || {}).length >= 1], ['Problem Solver', 'Solve 3 challenges', s => Object.keys(s.practice || {}).length >= 3]];
-const CAREERS = { 'Web Developer': ['html-basics', 'html-forms', 'html-semantic', 'css-basics', 'css-layout', 'css-adv', 'js-variables', 'js-functions', 'js-objects', 'js-drills', 'js-async', 'php-basics', 'php-functions', 'php-arrays', 'php-drills', 'php-web'], 'Backend Developer': ['python-basics', 'python-functions', 'python-collections', 'python-drills', 'python-oop', 'sql-basics', 'sql-joins', 'sql-design', 'sql-sub', 'java-basics', 'java-methods', 'java-classes', 'java-drills', 'java-oop2', 'go-basics', 'go-functions', 'go-structs', 'go-drills', 'go-conc', 'ruby-basics', 'ruby-functions', 'ruby-classes', 'ruby-drills', 'ruby-adv', 'csharp-basics', 'csharp-functions', 'csharp-classes', 'csharp-drills', 'csharp-async'], 'Data Engineer': ['python-basics', 'python-functions', 'python-collections', 'python-drills', 'python-oop', 'sql-basics', 'sql-joins', 'sql-design', 'sql-sub'], 'Mobile Developer': ['java-basics', 'java-methods', 'java-classes', 'java-drills', 'java-oop2', 'kotlin-basics', 'kotlin-functions', 'kotlin-classes', 'kotlin-drills', 'kotlin-adv', 'swift-basics', 'swift-functions', 'swift-structs', 'swift-drills', 'swift-adv', 'dart-basics', 'dart-functions', 'dart-classes', 'dart-drills', 'dart-async', 'js-variables', 'js-functions', 'js-objects', 'js-drills', 'js-async'], 'Systems Programmer': ['c-basics', 'c-functions', 'c-arrays', 'c-drills', 'c-memory', 'cpp-basics', 'cpp-functions', 'cpp-classes', 'cpp-drills', 'cpp-stl', 'rust-basics', 'rust-functions', 'rust-structs', 'rust-drills', 'rust-own', 'java-basics', 'python-basics'] };
+
+/* ---------- more languages: TypeScript, R, Lua ---------- */
+L9('ts-basics', 'TypeScript', 'TypeScript Basics', '<p>TypeScript is JavaScript with <b>types</b>. You say what kind of value a variable holds, and the compiler warns you about mistakes before your code runs.</p>' + X('74', LN('let name: string = "Ada";', 'let age: number = 20;', 'function greet(n: string): string { return "Hi " + n; }', 'console.log(greet(name), age);')) + '<p>Browsers cannot run TypeScript directly. It is turned into JavaScript first.</p>', [
+  ['What is TypeScript?', 'A database|A new browser|A style language|JavaScript with added types', 3], ['Which file extension do TypeScript files use?', '.js|.ts|.tsc|.type', 1],
+  ['How do you declare a string variable?', 'string s = "hi";|let s = string "hi";|let s: string = "hi";|var s := "hi";', 2], ['What does : number after a variable name mean?', 'The variable must hold a number|It is a comment|It starts a loop|It deletes the variable', 0],
+  ['What happens if you assign "text" to a number variable?', 'It becomes zero|The compiler reports an error|Nothing happens|The page reloads', 1], ['How do you give a function a return type?', 'function f() -> number { }|number function f() { }|function f(): number { }|function f() as number { }', 2],
+  ['Which type allows any value?', 'any|all|open|free', 0], ['What is an interface used for?', 'Drawing a screen|Describing the shape of an object|Connecting to a database|Making a loop', 1],
+  ['Before a browser runs TypeScript, it is turned into…', 'Java|Python|HTML|JavaScript', 3], ['What does string[] mean?', 'A string with brackets|A function|An array of strings|A number', 2]]);
+L9('r-basics', 'R', 'R Basics', '<p>R is a language for <b>statistics and data analysis</b>. Scientists and analysts use it to explore data and draw charts.</p>' + X('80', LN('x <- c(2, 4, 6)', 'print(mean(x))', 'cat("Sum:", sum(x), "\\n")')) + '<p><code>&lt;-</code> stores a value, and <code>c()</code> combines values into a vector (a list of values).</p>', [
+  ['What is R mainly used for?', 'Building phone games|Statistics and data analysis|Designing logos|Editing video', 1], ['Which symbol is the usual way to assign a value in R?', '<-|=>|:=|->>', 0],
+  ['What does c(1, 2, 3) create?', 'A database|A web page|A vector|A class', 2], ['Which function gives the average?', 'avg()|middle()|average()|mean()', 3],
+  ['How do you print a value on screen?', 'echo|print()|console.log|say', 1], ['What does sum(c(1, 2, 3)) return?', '6|3|123|1', 0],
+  ['R counts vector positions starting at…', '0|-1|1|2', 2], ['What is a data frame?', 'A picture frame|A loop|A comment|A table of rows and columns', 3],
+  ['Which character starts a comment?', '//|#|--|/*', 1], ['What does length(c(5, 6, 7)) return?', '18|7|3|5', 2]]);
+L9('lua-basics', 'Lua', 'Lua Basics', '<p>Lua is a small, fast scripting language. It is popular in <b>games</b> (like Roblox) and in programs that need a simple built-in scripting language.</p>' + X('64', LN('local name = "Ada"', 'print("Hello " .. name)', 'for i = 1, 3 do', '  print(i)', 'end')) + '<p><code>..</code> joins text, and blocks end with <code>end</code>.</p>', [
+  ['Where is Lua popular?', 'Printing documents|Email servers|Games and embedded scripting|Spreadsheets only', 2], ['How do you create a local variable?', 'let x = 5|var x = 5|int x = 5|local x = 5', 3],
+  ['Which operator joins strings in Lua?', '+|..|&|,', 1], ['How do you print in Lua?', 'print()|echo|console.log()|puts', 0],
+  ['Lua lists (tables) start counting at…', '0|-1|2|1', 3], ['What ends an if block?', '}|endif|end|fi', 2],
+  ['How do you write a comment?', '// text|-- text|# text|/* text', 1], ['What is a table in Lua?', 'A kind of error|Its main data structure for lists and objects|A type of loop|A string', 1],
+  ['for i = 1, 3 do print(i) end prints…', '0 1 2|1 2|3|1 2 3 (one per line)', 3], ['What does #t return for a list t?', 'The first item|The length of the list|A comment|Nothing', 1]]);
+
+const CAREERS = { 'Web Developer': ['html-basics', 'html-forms', 'html-semantic', 'css-basics', 'css-layout', 'css-adv', 'js-variables', 'js-functions', 'js-objects', 'js-drills', 'js-async', 'php-basics', 'php-functions', 'php-arrays', 'php-drills', 'php-web', 'ts-basics'], 'Backend Developer': ['python-basics', 'python-functions', 'python-collections', 'python-drills', 'python-oop', 'sql-basics', 'sql-joins', 'sql-design', 'sql-sub', 'java-basics', 'java-methods', 'java-classes', 'java-drills', 'java-oop2', 'go-basics', 'go-functions', 'go-structs', 'go-drills', 'go-conc', 'ruby-basics', 'ruby-functions', 'ruby-classes', 'ruby-drills', 'ruby-adv', 'csharp-basics', 'csharp-functions', 'csharp-classes', 'csharp-drills', 'csharp-async'], 'Data Engineer': ['python-basics', 'python-functions', 'python-collections', 'python-drills', 'python-oop', 'sql-basics', 'sql-joins', 'sql-design', 'sql-sub', 'r-basics'], 'Mobile Developer': ['java-basics', 'java-methods', 'java-classes', 'java-drills', 'java-oop2', 'kotlin-basics', 'kotlin-functions', 'kotlin-classes', 'kotlin-drills', 'kotlin-adv', 'swift-basics', 'swift-functions', 'swift-structs', 'swift-drills', 'swift-adv', 'dart-basics', 'dart-functions', 'dart-classes', 'dart-drills', 'dart-async', 'js-variables', 'js-functions', 'js-objects', 'js-drills', 'js-async'], 'Systems Programmer': ['c-basics', 'c-functions', 'c-arrays', 'c-drills', 'c-memory', 'cpp-basics', 'cpp-functions', 'cpp-classes', 'cpp-drills', 'cpp-stl', 'rust-basics', 'rust-functions', 'rust-structs', 'rust-drills', 'rust-own', 'java-basics', 'python-basics', 'lua-basics'] };
 const PRACTICE = [{ id: 'p1', t: 'Print the numbers 1 to 5, one per line.', exp: '1\n2\n3\n4\n5' }, { id: 'p2', t: 'Read a number from stdin and print its double.', stdin: '21', exp: '42' }, { id: 'p3', t: 'Print the reverse of "codeverse".', exp: 'esrevedoc' },
   { id: 'p4', t: 'Read two numbers (one per line) and print their sum.', stdin: '3\n4', exp: '7' }, { id: 'p5', t: 'Read a number and print its square.', stdin: '9', exp: '81' }, { id: 'p6', t: 'Print exactly: Hello, CodeVerse!', exp: 'Hello, CodeVerse!' },
   { id: 'p7', t: 'Read a word and print it in uppercase.', stdin: 'code', exp: 'CODE' }, { id: 'p8', t: 'Read n and print even or odd.', stdin: '8', exp: 'even' }, { id: 'p9', t: 'Read n and print the sum of 1 to n.', stdin: '10', exp: '55' },
@@ -1179,7 +1216,7 @@ const PRACTICE = [{ id: 'p1', t: 'Print the numbers 1 to 5, one per line.', exp:
 const PROJECTS = [['todo', 'Todo App', 'Build a todo list with add, delete, and saving in localStorage.'], ['weather', 'Weather Dashboard', 'Fetch a public weather API and show a 5-day forecast.'], ['quizapp', 'Quiz Game', 'Make a timed multiple-choice quiz with scoring.']];
 
 /* ---------- real code execution (Judge0) ---------- */
-const LANGS = { JavaScript: 63, Python: 71, Java: 62, C: 50, 'C++': 54, 'C#': 51, PHP: 68, SQL: 82, Kotlin: 78, Swift: 83, Go: 60, Rust: 73, Ruby: 72, Dart: 90 };
+const LANGS = { JavaScript: 63, Python: 71, Java: 62, C: 50, 'C++': 54, 'C#': 51, PHP: 68, SQL: 82, Kotlin: 78, Swift: 83, Go: 60, Rust: 73, Ruby: 72, Dart: 90, TypeScript: 74, R: 80, Lua: 64 };
 async function run(id, code, stdin = '') {
   const h = { 'Content-Type': 'application/json' }; let url;
   if (C.proxy) { url = C.proxy + '/run'; h.Authorization = 'Bearer ' + await user.getIdToken(); }
@@ -1207,8 +1244,12 @@ async function initFB() {
     res(); if (!u) route(); }));
 }
 function touchStreak() {
-  const t = new Date().toISOString().slice(0, 10); if (S.lastDay === t) return;
-  S.streak = S.lastDay === new Date(Date.now() - 864e5).toISOString().slice(0, 10) ? S.streak + 1 : 1; S.lastDay = t;
+  const iso = o => new Date(Date.now() - o * 864e5).toISOString().slice(0, 10), t = iso(0); if (S.lastDay === t) return;
+  if (S.lastDay === iso(1)) S.streak += 1;
+  else if (S.lastDay === iso(2) && (S.freezes || 0) > 0 && S.streak > 0) { S.freezes -= 1; S.streak += 1; toast('🧊 Streak freeze used. Your streak is safe!'); }
+  else S.streak = 1;
+  S.lastDay = t;
+  if (S.streak > 0 && S.streak % 7 === 0 && (S.freezes || 0) < 2) { S.freezes = (S.freezes || 0) + 1; toast('🧊 You earned a streak freeze!'); }
 }
 $('#lo').onclick = async () => { if (FB) await FB.signOut(FB.auth); user = null; route(); };
 
@@ -1259,32 +1300,179 @@ function dayStr(off = 0) { return new Date(Date.now() - off * 864e5).toISOString
 function todaysChallenge() { return DAILY[Math.floor(Date.now() / 864e5) % DAILY.length]; }
 function dailyStreak(s) { const d = s.daily || {}; let n = 0, o = d[dayStr(0)] ? 0 : 1; while (d[dayStr(o)]) { n++; o++; } return n; }
 
-/* ---------- certificates ---------- */
-function careerDone(c, s = S) { const ids = CAREERS[c] || []; return ids.length > 0 && ids.every(x => s.done[x]); }
-function drawCert(name, path, date) {
-  const c = document.createElement('canvas'); c.width = 1200; c.height = 850; const g = c.getContext('2d');
-  g.fillStyle = '#0B0F19'; g.fillRect(0, 0, 1200, 850);
-  const gr = g.createLinearGradient(0, 0, 1200, 850); gr.addColorStop(0, '#8B5CF6'); gr.addColorStop(.6, '#3B82F6'); gr.addColorStop(1, '#06B6D4');
-  g.strokeStyle = gr; g.lineWidth = 14; g.strokeRect(30, 30, 1140, 790); g.lineWidth = 2; g.strokeStyle = '#334155'; g.strokeRect(55, 55, 1090, 740);
-  g.textAlign = 'center'; const F = (w, z) => g.font = w + ' ' + z + 'px system-ui, sans-serif';
-  g.fillStyle = gr; F(800, 54); g.fillText('</> CodeVerse', 600, 150);
-  g.fillStyle = '#9CA3AF'; F(400, 30); g.fillText('CERTIFICATE OF COMPLETION', 600, 230); g.fillText('This certifies that', 600, 330);
-  g.fillStyle = '#F9FAFB'; let z = 72; F(800, z); while (g.measureText(name).width > 980 && z > 30) { z -= 4; F(800, z); } g.fillText(name, 600, 440);
-  g.fillStyle = '#9CA3AF'; F(400, 30); g.fillText('has completed every lesson in the', 600, 530);
-  g.fillStyle = '#06B6D4'; z = 54; F(800, z); const line = path + ' career path'; while (g.measureText(line).width > 1000 && z > 28) { z -= 4; F(800, z); } g.fillText(line, 600, 610);
-  g.fillStyle = '#9CA3AF'; F(400, 26); g.fillText('Awarded ' + date, 600, 710); 
-  return c.toDataURL('image/png');
-}
-
 /* ---------- badges ---------- */
 ACH.push(['Daily Solver', 'Solve a daily challenge', s => Object.keys(s.daily || {}).length >= 1], ['Daily Streak', 'Solve the daily challenge 3 days in a row', s => dailyStreak(s) >= 3],
-  ['Certified', 'Earn a career certificate', s => Object.keys(CAREERS).some(c => careerDone(c, s))], ['Social', 'Follow a friend', s => (s.following || []).length >= 1],
+  ['Social', 'Follow a friend', s => (s.following || []).length >= 1],
   ['Code Keeper', 'Save code in the playground', s => (s.snips || []).length >= 1], ['Week Warrior', '7-day streak', s => s.streak >= 7], ['XP 1000', 'Earn 1000 XP', s => s.xp >= 1000]);
 function checkBadges() {
   const now = ACH.filter(a => a[2](S)).map(a => a[0]);
   if (!S.badges) { S.badges = now; return; }
   const fresh = now.filter(n => !S.badges.includes(n)); if (!fresh.length) return;
-  S.badges = [...S.badges, ...fresh]; toast('🏆 New badge: ' + fresh.join(', '));
+  S.badges = [...S.badges, ...fresh]; toast('🏆 New badge: ' + fresh.join(', ')); sfx('win'); fresh.forEach(n => logAct('earned the ' + n + ' badge'));
+}
+
+
+/* ---------- weekly goal ---------- */
+function weekKey() { const k = (new Date().getUTCDay() + 6) % 7; return new Date(Date.now() - k * 864e5).toISOString().slice(0, 10); }
+function weekCount(s) { return s.week && s.week.k === weekKey() ? s.week.n : 0; }
+function weekBump() { const g = S.goal || 3; S.week = { k: weekKey(), n: weekCount(S) + 1 }; if (S.week.n === g) toast('🎯 Weekly goal reached!'); }
+function goalRing(n, g, size = 84) {
+  const r = 34, c = 2 * Math.PI * r, p = Math.min(1, n / g);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 84 84" role="img" aria-label="${n} of ${g} lessons"><circle cx="42" cy="42" r="${r}" fill="none" stroke="#1f2937" stroke-width="9"/><circle cx="42" cy="42" r="${r}" fill="none" stroke="#8B5CF6" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c * p} ${c}" transform="rotate(-90 42 42)"/><text x="42" y="48" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor">${n}/${g}</text></svg>`;
+}
+
+/* ---------- glossary ---------- */
+const GLOSSARY = [
+  ['Algorithm', 'A step-by-step method for solving a problem, like a recipe.'],
+  ['API', 'A way for two programs to talk to each other, for example your app asking a weather service for today\'s forecast.'],
+  ['Argument', 'The actual value you give a function when you use it.', 'greet("Ada")  ← "Ada" is the argument'],
+  ['Array / List', 'An ordered collection of values stored together.', '[10, 20, 30]'],
+  ['Attribute', 'Extra information inside an HTML tag, such as where a link goes.', '<a href="https://example.com">'],
+  ['Boolean', 'A value that is only true or false.', 'is_raining = True'],
+  ['Bug', 'A mistake in code that makes it behave wrongly. Every programmer meets bugs.'],
+  ['Class', 'A blueprint for making objects, such as a "Dog" blueprint that says every dog has a name.', 'class Dog:'],
+  ['Comment', 'A note in the code for humans. The computer ignores it.', '# this is a note'],
+  ['Compiler', 'A tool that translates your whole program into machine instructions before it runs. Used by languages like C, C++, Java and Go.'],
+  ['Condition', 'A question the computer answers with true or false.', 'score > 10'],
+  ['Constant', 'A variable whose value should never change.', 'const PI = 3.14'],
+  ['CSS selector', 'The part of a CSS rule that says which elements to style.', 'h1 { color: red; }  ← h1 is the selector'],
+  ['Database', 'An organised place to store data so a program can find and change it quickly.'],
+  ['Debugging', 'Finding and fixing bugs in your code.'],
+  ['Dictionary / Object', 'A collection of values stored under names (keys) instead of positions.', '{"name": "Ada", "age": 20}'],
+  ['For loop', 'A loop that repeats a set number of times, or once for each item in a collection.', 'for i in range(3): print(i)'],
+  ['Framework', 'A bigger toolkit that gives your project its basic structure, so you fill in the details.'],
+  ['Function', 'A named block of code you can run again and again.', 'def add(a, b): return a + b'],
+  ['HTML tag', 'A label that tells the browser what something on a web page is.', '<p>Hello</p>'],
+  ['If statement', 'Code that runs only when a condition is true.', 'if age >= 18: print("adult")'],
+  ['Index', 'The position of an item in a list. Counting usually starts at 0.', 'fruits[0]  ← the first item'],
+  ['Input', 'Data that goes into a program, such as what a user types.'],
+  ['Integer', 'A whole number, with no decimal point.', '42'],
+  ['Interpreter', 'A tool that reads and runs your code line by line. Used by languages like Python and JavaScript.'],
+  ['Library', 'Ready-made code written by other people that you can use in your own program.'],
+  ['Loop', 'Code that repeats, so you do not have to write the same thing many times.'],
+  ['Method', 'A function that belongs to an object or class.', 'dog.bark()'],
+  ['Operator', 'A symbol that does something with values, like adding or comparing.', '+  -  *  /  =='],
+  ['Output', 'What a program shows or produces, such as text on the screen.'],
+  ['Parameter', 'A placeholder name for a value a function expects to receive.', 'def greet(name):  ← name is the parameter'],
+  ['Recursion', 'When a function calls itself to solve a smaller piece of the problem.'],
+  ['Return value', 'The result a function gives back when it finishes.', 'return a + b'],
+  ['Runtime error', 'An error that happens while the program is running, often making it stop.'],
+  ['Source code', 'The code a programmer writes, before it is run.'],
+  ['SQL query', 'A question or command you send to a database.', 'SELECT name FROM users;'],
+  ['String', 'Text, written between quotes.', '"Hello"'],
+  ['Syntax', 'The grammar rules of a programming language.'],
+  ['Syntax error', 'A mistake in the grammar of your code, like a missing bracket, so it cannot run.'],
+  ['Table', 'In a database, a grid of rows and columns, like a spreadsheet.'],
+  ['Variable', 'A named box that stores a value so you can use it later.', 'age = 20'],
+  ['While loop', 'A loop that keeps repeating as long as a condition stays true.', 'while count < 5:']];
+
+/* ---------- flashcards ---------- */
+function flashPool(lang) {
+  const out = [];
+  LESSONS.forEach(l => { if (!S.done[l.id] || (lang && l.lang !== lang)) return; (l.qs || []).forEach((x, i) => { if (x && Array.isArray(x.o) && typeof x.a === 'number' && x.exp === undefined && x.o[x.a] !== undefined) out.push({ k: l.id + ':' + i, t: x.t, a: x.o[x.a], g: l.title }); }); });
+  return out;
+}
+
+/* ---------- AI helper, effects, levels, activity ---------- */
+async function askAI(pr) {
+  const prov = C.prov || 'gemini', key = prov === 'gemini' ? C.gk : C.ak;
+  if (!key && !C.proxy) return 'Add your AI key in Settings (Gemini has a free tier).';
+  try {
+    let d;
+    if (C.proxy) { d = await (await fetch(C.proxy + '/tutor', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() }, body: JSON.stringify({ prompt: pr }) })).json(); return d.text || d.error || JSON.stringify(d); }
+    if (prov === 'gemini') { d = await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${C.gm || 'gemini-2.5-flash'}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ text: pr }] }] }) })).json(); return (d.candidates?.[0]?.content?.parts || []).map(x => x.text).join('') || d.error?.message || JSON.stringify(d); }
+    d = await (await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 800, messages: [{ role: 'user', content: pr }] }) })).json();
+    return (d.content || []).map(x => x.text).join('') || d.error?.message || JSON.stringify(d);
+  } catch (e) { return e.message; }
+}
+function sfx(kind) {
+  if (S.sfx === false) return;
+  try {
+    const a = sfx.ctx = sfx.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const seq = kind === 'win' ? [523, 659, 784, 1047] : kind === 'ok' ? [660, 880] : [220, 180];
+    seq.forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.value = .08; o.connect(g); g.connect(a.destination); const t = a.currentTime + i * .1; o.start(t); o.stop(t + .09); });
+  } catch (e) { }
+}
+function confetti() {
+  if (S.sfx === false || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:98'; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
+  const g = c.getContext('2d'), P = Array.from({ length: 90 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .4, vx: Math.random() * 4 - 2, vy: 2 + Math.random() * 4, s: 6 + Math.random() * 6, h: Math.random() * 360, r: Math.random() * 6 }));
+  let f = 0;
+  (function tick() {
+    g.clearRect(0, 0, c.width, c.height);
+    P.forEach(p => { p.x += p.vx; p.y += p.vy; p.r += .1; g.fillStyle = `hsl(${p.h},85%,60%)`; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .6); g.restore(); });
+    if (++f < 140) requestAnimationFrame(tick); else c.remove();
+  })();
+}
+const LEVELS = [[0, 'Newbie'], [100, 'Learner'], [300, 'Coder'], [700, 'Developer'], [1500, 'Engineer'], [3000, 'Pro']];
+const levelOf = xp => { let n = 0; LEVELS.forEach((l, i) => { if (xp >= l[0]) n = i; }); return n; };
+const levelName = xp => 'Lv ' + (levelOf(xp || 0) + 1) + ' · ' + LEVELS[levelOf(xp || 0)][1];
+function logAct(t) { S.act = S.act || []; S.act.unshift({ t, d: Date.now() }); S.act = S.act.slice(0, 15); }
+function checkLevel() {
+  const n = levelOf(S.xp || 0);
+  if (S.lvl === undefined) { S.lvl = n; return; }
+  if (n > S.lvl) { S.lvl = n; toast('⬆️ Level up! You are now ' + LEVELS[n][1]); confetti(); sfx('win'); logAct('reached level ' + (n + 1) + ' (' + LEVELS[n][1] + ')'); }
+}
+const ago = t => { const m = Math.max(0, (Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 60 ? Math.floor(m) + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : Math.floor(m / 1440) + ' d ago'; };
+const safeUrl = u => /^https?:\/\//i.test(String(u || '')) ? String(u) : '';
+const AVATARS = ['🦊', '🐼', '🐯', '🦄', '🐙', '🦉', '🐸', '🐧', '🤖', '👾', '🚀', '🌟', '🐱', '🐶', '🦖', '🧙'];
+
+/* ---------- reminders ---------- */
+function remindCheck() {
+  if (!user || !S.remind) return;
+  const n = new Date(), p = x => String(x).padStart(2, '0'), hm = p(n.getHours()) + ':' + p(n.getMinutes()), today = n.toLocaleDateString('en-CA');
+  if (hm < S.remind || localStorage.cv_rem === today) return;
+  if ((S.daily && S.daily[dayStr(0)]) || (S.act || []).some(a => new Date(a.d).toLocaleDateString('en-CA') === today)) return;
+  localStorage.cv_rem = today;
+  const msg = 'Time to practise! Keep your streak alive 🔥';
+  if ('Notification' in window && Notification.permission === 'granted') new Notification('CodeVerse', { body: msg }); else toast(msg);
+}
+setInterval(remindCheck, 60000);
+function remindICS(hm) {
+  const [h, m] = hm.split(':'), d = new Date(), p = x => String(x).padStart(2, '0');
+  const ds = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + 'T' + p(h) + p(m) + '00', st = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CodeVerse//EN', 'BEGIN:VEVENT', 'UID:codeverse-daily-' + h + m + '@codeverse', 'DTSTAMP:' + st, 'DTSTART:' + ds, 'DURATION:PT15M', 'RRULE:FREQ=DAILY', 'SUMMARY:CodeVerse practice', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Time to practise coding', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'codeverse-reminder.ics'; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- duels ---------- */
+function mcqPool() {
+  const out = [];
+  LESSONS.forEach(l => (l.qs || []).forEach((x, i) => { if (x && Array.isArray(x.o) && typeof x.a === 'number' && !x.code && x.exp === undefined) out.push({ r: l.id + ':' + i, x }); }));
+  return out;
+}
+function playDuel(qs, finish) {
+  let i = 0, score = 0; const t0 = Date.now();
+  const step = () => {
+    if (i >= qs.length) return finish({ score, time: Date.now() - t0 });
+    const Q = qs[i];
+    M.innerHTML = `<div class="card"><div class="bar"><i style="width:${i / qs.length * 100}%"></i></div><p>Question ${i + 1}/${qs.length}</p><h3>${esc(Q.t)}</h3><div id="ans"></div></div>`;
+    Q.o.forEach((t, k) => { const b = document.createElement('button'); b.className = 'opt'; b.textContent = t; b.onclick = () => { if (k === Q.a) score++; i++; step(); }; $('#ans').appendChild(b); });
+  };
+  step();
+}
+function duelResult(a, b) {
+  if (a.score !== b.score) return a.score > b.score ? '🏆 You won' : '😅 They won';
+  if (a.time !== b.time) return a.time < b.time ? '🏆 You won (faster)' : '😅 They won (faster)';
+  return '🤝 Draw';
+}
+function shareDuel(id) {
+  const url = location.origin + location.pathname + '#duel/' + user.uid + '~' + id;
+  if (navigator.share) navigator.share({ title: 'CodeVerse duel', text: 'I challenge you to a CodeVerse quiz duel!', url }).catch(() => { });
+  else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link copied!'), () => prompt('Copy this link:', url));
+  else prompt('Copy this link:', url);
+}
+function startDuel(fid, fname) {
+  const pool = mcqPool(), pick = [];
+  while (pick.length < 5 && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  playDuel(pick.map(p => p.x), async res => {
+    const id = user.uid.slice(0, 5) + Date.now().toString(36);
+    S.duels = S.duels || [];
+    S.duels.unshift({ id, role: 'a', opp: fid, oppName: fname, score: res.score, time: res.time, ts: Date.now(), qs: pick.map(p => p.r) }); S.duels = S.duels.slice(0, 20);
+    logAct('challenged ' + fname + ' to a quiz duel'); await save();
+    M.innerHTML = `<div class="card"><h2>You scored ${res.score}/5</h2><p>Now send ${esc(fname)} the link so they can play the same questions.</p><div class="row"><button class="btn" id="dsh">Share challenge link</button><a class="btn alt" href="#duels" style="text-decoration:none">My duels</a></div></div>`;
+    $('#dsh').onclick = () => shareDuel(id);
+  });
 }
 
 const V = {};
@@ -1313,7 +1501,7 @@ V.login = () => {
     ${feat('career', 'Career paths', 'Choose Web, Backend, Data, Mobile or Systems and follow lessons picked for that job.')}
     ${feat('board', 'Leaderboard and portfolio', 'Compete with other learners for the top spot and keep a portfolio of your finished projects.')}
   </div>
-  <div class="card" style="margin-top:18px"><h3 style="margin-top:0">What you can do here</h3><ul class="lp-do"><li>Learn ${langs} languages from the basics, step by step</li><li>Run code in ${Object.keys(LANGS).length}+ languages without installing anything</li><li>Build a streak and earn XP and hearts as you practise</li><li>Set a practice timer to stay focused</li><li>Ask the AI tutor when you get stuck</li><li>Solve a new daily challenge and keep your daily streak going</li><li>Collect badges and earn a certificate for each career path you finish</li><li>Save your playground code and open it again later</li><li>Follow friends and see how they are doing</li><li>Switch between light and dark mode</li><li>Show off your progress on the leaderboard and in your portfolio</li></ul></div>
+  <div class="card" style="margin-top:18px"><h3 style="margin-top:0">What you can do here</h3><ul class="lp-do"><li>Learn ${langs} languages from the basics, step by step</li><li>Run code in ${Object.keys(LANGS).length}+ languages without installing anything</li><li>Build a streak and earn XP and hearts as you practise</li><li>Set a practice timer to stay focused</li><li>Ask the AI tutor when you get stuck</li><li>Solve a new daily challenge and keep your daily streak going</li><li>Collect badges as you learn</li><li>Save your playground code and open it again later</li><li>Follow friends and see how they are doing</li><li>Switch between light and dark mode</li><li>Review what you learned with flashcards and look up new words in the glossary</li><li>Set a weekly goal and watch your progress ring fill up</li><li>Level up from Newbie to Pro, with streak freezes, confetti and sounds</li><li>Challenge friends to quiz duels and follow what they are doing</li><li>Practise with a code lab, interview questions, a SQL lab and a typing test</li><li>Ask the AI tutor why an answer is right</li><li>Use beginner mode for hints, and take a quiz that suggests where to start</li><li>Show off your progress on the leaderboard and in your portfolio</li></ul></div>
   <div class="card" id="signin" style="max-width:420px;margin:18px auto;text-align:center"><h2 class="logo" style="margin-top:0">Ready to start?</h2><p>Sign in or register with Google. It takes a few seconds.</p>
   ${C.fb ? '<button class="btn" id="g">Continue with Google</button>' : '<p>First, add your Firebase config.</p><a href="#settings">Open Settings</a>'}<p id="e" style="color:#f87171"></p></div>`;
   $('#th2').onclick = toggleTheme; $('#top-go').onclick = () => $('#signin').scrollIntoView({ behavior: 'smooth' });
@@ -1321,46 +1509,196 @@ V.login = () => {
 };
 V.dashboard = async () => {
   regen(); const n = Object.keys(S.done).length;
-  M.innerHTML = `<div class="hero"><h1>Welcome back, ${(S.name || "Dev").split(" ")[0]}</h1><p>${S.career ? S.career + " path" : "Pick a career path to get started"} · keep your streak alive</p></div><div class="grid"><div class="card">❤ Hearts<div class="stat" id="h"></div><small id="nx"></small></div><div class="card">⭐ XP<div class="stat">${S.xp}</div></div><div class="card">🔥 Streak<div class="stat">${S.streak} days</div></div></div>
+  M.innerHTML = `<div class="hero"><h1>${esc(S.avatar || "")} Welcome back, ${esc((S.name || "Dev").split(" ")[0])}</h1><p>${levelName(S.xp)} · ${S.career ? S.career + " path" : "Pick a career path to get started"} · keep your streak alive</p></div><div class="grid"><div class="card">❤ Hearts<div class="stat" id="h"></div><small id="nx"></small></div><div class="card">⭐ XP<div class="stat">${S.xp}</div></div><div class="card">🔥 Streak<div class="stat">${S.streak} days</div><small>🧊 ${S.freezes || 0} freeze(s)</small></div></div>
   <div class="card"><b>Career path</b><select id="car">${['', ...Object.keys(CAREERS)].map(c => `<option ${c === S.career ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
-  <div class="card"><b>Progress</b><div class="bar"><i style="width:${n / LESSONS.length * 100}%"></i></div><p>${n}/${LESSONS.length} lessons complete</p><a class="btn" href="#lesson">Continue learning</a></div>
-  ${Object.keys(S.done).length ? '' : '<div class="card"><b>👋 New to coding?</b><p>Start with "How Code Works", a short lesson with no jargon.</p><a class="btn" href="#lesson/how-code-works" style="text-decoration:none;display:inline-block">Start here</a></div>'}
+  <div class="card"><b>Progress</b><div class="bar"><i style="width:${n / LESSONS.length * 100}%"></i></div><p>${n}/${LESSONS.length} lessons complete</p><a class="btn" href="${(CAREERS[S.career] || []).find(x => !S.done[x]) ? '#lesson/' + (CAREERS[S.career] || []).find(x => !S.done[x]) : '#lesson'}">Continue learning</a></div>
+  ${Object.keys(S.done).length ? '' : '<div class="card"><b>👋 New to coding?</b><p>Start with "How Code Works", a short lesson with no jargon.</p><a class="btn" href="#lesson/how-code-works" style="text-decoration:none;display:inline-block">Start here</a><p><a href="#placement">Not sure where to start? Take the 1-minute quiz.</a></p></div>'}
+  <div class="card row" style="gap:14px"><span>${goalRing(weekCount(S), S.goal || 3)}</span><div><b>🎯 Weekly goal</b><p style="margin:4px 0">${weekCount(S)} of ${S.goal || 3} lessons this week</p><a href="#goal">Change goal</a></div></div>
   <div class="card"><b>📅 Daily challenge</b><p>${S.daily && S.daily[dayStr(0)] ? '✅ Solved today. Come back tomorrow!' : 'A new puzzle is ready: +30 XP'}</p><a class="btn" href="#daily" style="text-decoration:none;display:inline-block">Open</a></div>
   <div class="card"><b>🏅 Badges</b><p>${ACH.filter(a => a[2](S)).map(a => '🏆 ' + a[0]).join(' · ') || 'None yet. Complete a lesson to earn your first!'}</p></div>
   <div class="card"><b>🏆 Leaderboard</b><ol id="lb">${user ? 'Loading…' : '<li>Sign in to see it</li>'}</ol></div>`;
   $('#car').onchange = e => { S.career = e.target.value; save(); };
   const tick = () => { if (!$('#h')) return clearInterval(hTimer); regen(); $('#h').textContent = S.hearts + '/15'; $('#nx').textContent = S.hearts < 15 ? 'Next heart in ' + Math.ceil((REGEN - (Date.now() - S.heartsAt)) / 1000) + 's' : 'Full'; };
   tick(); clearInterval(hTimer); hTimer = setInterval(tick, 1000);
-  if (user) try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'users'), FB.orderBy('xp', 'desc'), FB.limit(10))); $('#lb').innerHTML = r.docs.map(d => `<li>${d.data().name} — ${d.data().xp} XP</li>`).join(''); } catch (e) { $('#lb').textContent = 'Leaderboard unavailable'; }
+  if (user) try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'profiles'), FB.orderBy('xp', 'desc'), FB.limit(10))); $('#lb').innerHTML = r.docs.map(d => `<li>${esc(d.data().avatar || "")} <a href="#user/${d.id}">${esc(d.data().name)}</a> — ${d.data().xp} XP</li>`).join(''); } catch (e) { $('#lb').textContent = 'Leaderboard unavailable'; }
 };
 V.lesson = id => {
-  if (!id) { const gs = [...new Set(LESSONS.map(l => l.lang))];
-    M.innerHTML = '<h2>Courses</h2>' + gs.map(g => `<h3>${g}</h3>` + LESSONS.filter(l => l.lang === g).map(l => `<div class="card"><span class="tag">${g}</span> <b>${l.title}</b> ${S.done[l.id] ? '✅' : ''}<p style="margin:6px 0;color:#9CA3AF">10 questions · ${l.xp} XP</p><a class="btn" href="#lesson/${l.id}" style="display:inline-block;text-decoration:none">${S.done[l.id] ? 'Review' : 'Start'}</a></div>`).join('')).join(''); return; }
-  const L = LESSONS.find(l => l.id === id) || LESSONS[0]; let i = 0, right = 0, left = 60;
-  M.innerHTML = `<div class="card"><h2>${L.title}</h2>${L.body}<button class="btn" id="go">Start quiz (10 questions)</button></div>`;
+  S.marks = S.marks || [];
+  if (!id) {
+    const gs = [...new Set(LESSONS.map(l => l.lang))];
+    const card = (l, g) => `<div class="card"><span class="tag">${g}</span> <b>${l.title}</b> ${S.done[l.id] ? '✅' : ''}${S.marks.includes(l.id) ? ' ⭐' : ''}<p style="margin:6px 0;color:#9CA3AF">10 questions · ${l.xp} XP</p><a class="btn" href="#lesson/${l.id}" style="display:inline-block;text-decoration:none">${S.done[l.id] ? 'Review' : 'Start'}</a></div>`;
+    const marked = LESSONS.filter(l => S.marks.includes(l.id));
+    M.innerHTML = '<h2>Courses</h2>' + (marked.length ? '<h3>⭐ Bookmarked</h3>' + marked.map(l => card(l, l.lang)).join('') : '') + gs.map(g => `<h3>${g}</h3>` + LESSONS.filter(l => l.lang === g).map(l => card(l, g)).join('')).join('');
+    return;
+  }
+  const L = LESSONS.find(l => l.id === id) || LESSONS[0];
+  let i = 0, right = 0, rr = 0, left = 60, queue = [...Array(10).keys()], wrong = [], retry = false;
+  M.innerHTML = `<div class="card"><h2>${L.title}</h2>${L.body}<div class="row"><button class="btn" id="go">Start quiz (10 questions)</button><button class="btn alt" id="bm"></button></div></div>`;
+  const bmLabel = () => $('#bm').textContent = S.marks.includes(L.id) ? '⭐ Bookmarked' : '☆ Bookmark';
+  bmLabel();
+  $('#bm').onclick = () => { S.marks = S.marks.includes(L.id) ? S.marks.filter(x => x !== L.id) : [...S.marks, L.id]; save(); bmLabel(); };
   tryIt(M); $('#go').onclick = ask;
   function ask() {
     clearInterval(qTimer); regen();
-    if (S.hearts <= 0) return M.innerHTML = '<div class="card">No hearts left 💔 One regenerates every 60 seconds.</div>';
-    if (i >= 10) return finish();
-    const Q = L.qs[i]; left = 60;
-    M.innerHTML = `<div class="card"><div class="bar"><i style="width:${i * 10}%"></i></div><p>Question ${i + 1}/10 · ⏱ <b id="tm">60</b>s</p><h3>${Q.t}</h3><div id="ans"></div><pre id="out" hidden></pre></div>`;
+    if (!S.beginner && !retry && S.hearts <= 0) return M.innerHTML = '<div class="card">No hearts left 💔 One regenerates every 60 seconds.<br><small>Tip: turn on Beginner mode in your Profile so mistakes never cost hearts.</small></div>';
+    if (i >= queue.length) return finish();
+    const Q = L.qs[queue[i]]; left = Q.code ? 120 : 60;
+    M.innerHTML = `<div class="card"><div class="bar"><i style="width:${i / queue.length * 100}%"></i></div><p>${retry ? 'Retry' : 'Question'} ${i + 1}/${queue.length} · ⏱ <b id="tm">${left}</b>s${Q.code ? ' (coding: 2 minutes)' : ''}</p><h3>${Q.t}</h3><div id="ans"></div><pre id="out" hidden></pre><div id="fb"></div></div>`;
     if (Q.code) {
       $('#ans').innerHTML = '<textarea id="src" rows="6"></textarea><button class="btn" id="sub">Run &amp; check</button>';
-      $('#sub').onclick = async () => { clearInterval(qTimer); const o = $('#out'); o.hidden = false; o.textContent = 'Running…'; const r = await run(Q.lang || 63, $('#src').value); o.textContent = r.out; settle(r.ok && r.stdout === Q.exp); };
-    } else Q.o.forEach((t, k) => { const b = document.createElement('button'); b.className = 'opt'; b.textContent = t; b.onclick = () => { clearInterval(qTimer); b.classList.add(k === Q.a ? 'ok' : 'bad'); settle(k === Q.a); }; $('#ans').appendChild(b); });
-    qTimer = setInterval(() => { $('#tm').textContent = --left; if (left <= 0) { clearInterval(qTimer); settle(false); } }, 1000);
+      $('#sub').onclick = async () => { clearInterval(qTimer); const o = $('#out'); o.hidden = false; o.textContent = 'Running…'; const r = await run(Q.lang || 63, $('#src').value); o.textContent = r.out; settle(r.ok && r.stdout === Q.exp, Q); };
+    } else {
+      Q.o.forEach((t, k) => { const b = document.createElement('button'); b.className = 'opt'; b.textContent = t; b.onclick = () => { clearInterval(qTimer); b.classList.add(k === Q.a ? 'ok' : 'bad'); settle(k === Q.a, Q); }; $('#ans').appendChild(b); });
+      if (S.beginner) {
+        $('#fb').innerHTML = '<button class="btn alt" id="hint">💡 Hint: remove 2 wrong answers</button>';
+        $('#hint').onclick = () => { [...$('#ans').children].filter((b, k) => k !== Q.a).slice(0, 2).forEach(b => { b.disabled = true; b.style.opacity = .35; }); $('#hint').disabled = true; };
+      }
+    }
+    qTimer = setInterval(() => { $('#tm').textContent = --left; if (left <= 0) { clearInterval(qTimer); settle(false, Q); } }, 1000);
   }
-  async function settle(ok) { if (ok) { right++; S.xp += 10; } else lose(); await save(); M.querySelectorAll('button').forEach(b => b.disabled = true); setTimeout(() => { i++; ask(); }, 900); }
-  async function finish() { const pass = right >= 7; if (pass && !S.done[L.id]) { S.done[L.id] = 1; S.xp += L.xp; } await save();
-    M.innerHTML = `<div class="card"><h2>${pass ? '🎉 Lesson complete!' : 'Keep practicing'}</h2><p>${right}/10 correct · ${S.xp} XP</p><a class="btn" href="#dashboard">Dashboard</a></div>`; }
+  async function settle(ok, Q) {
+    clearInterval(qTimer);
+    if (ok) { sfx('ok'); if (retry) rr++; else { right++; S.xp += 10; } }
+    else { sfx('bad'); if (!retry) { wrong.push(queue[i]); if (!S.beginner) lose(); } }
+    await save();
+    M.querySelectorAll('#ans button,#sub').forEach(b => b.disabled = true);
+    if (!Q.code) { const kids = [...$('#ans').children]; if (kids[Q.a]) kids[Q.a].classList.add('ok'); }
+    $('#fb').innerHTML = (Q.code ? (ok ? '<p>✅ Correct!</p>' : '<p>❌ Not quite.</p>') : (ok ? '<p>✅ Correct!</p>' : '<p>❌ The answer is: <b id="ca"></b></p>')) +
+      `<div class="row">${Q.code ? '' : '<button class="btn alt" id="why">💡 Why?</button>'}<button class="btn" id="nx">${i + 1 >= queue.length ? 'Finish' : 'Next'}</button></div><p id="wy" style="color:#9CA3AF;white-space:pre-wrap"></p>`;
+    if (!Q.code && !ok) $('#ca').textContent = Q.o[Q.a];
+    if (!Q.code) $('#why').onclick = async () => { $('#wy').textContent = 'Thinking…'; $('#wy').textContent = await askAI('In 2 short sentences, for a beginner, explain why this answer is correct. Question: ' + String(Q.t).replace(/<[^>]+>/g, '') + ' Correct answer: ' + Q.o[Q.a]); };
+    $('#nx').onclick = () => { i++; ask(); };
+  }
+  async function finish() {
+    if (retry) { M.innerHTML = `<div class="card"><h2>Retry finished</h2><p>You got ${rr}/${queue.length} right this time. Retries give no XP, but they help you learn.</p><a class="btn" href="#lesson/${L.id}" style="text-decoration:none;display:inline-block">Back to the lesson</a></div>`; return; }
+    const pass = right >= 7;
+    if (pass && !S.done[L.id]) { S.done[L.id] = 1; weekBump(); S.xp += L.xp; logAct('completed ' + L.title); }
+    await save(); if (pass) { confetti(); sfx('win'); }
+    M.innerHTML = `<div class="card"><h2>${pass ? '🎉 Lesson complete!' : 'Keep practicing'}</h2><p>${right}/10 correct · ${S.xp} XP · ${levelName(S.xp)}</p><div class="row">${wrong.length ? `<button class="btn alt" id="rw">🔁 Retry the ${wrong.length} you missed</button>` : ''}<a class="btn" href="#dashboard" style="text-decoration:none">Dashboard</a></div></div>`;
+    if (wrong.length) $('#rw').onclick = () => { retry = true; queue = [...wrong]; i = 0; rr = 0; ask(); };
+  }
+};
+V.profile = () => {
+  const un = ACH.filter(a => a[2](S)), lv = levelOf(S.xp || 0), nx = LEVELS[lv + 1], base = LEVELS[lv][0];
+  M.innerHTML = `<div class="card"><div class="row" style="gap:12px"><span style="font-size:3rem">${esc(S.avatar || '🙂')}</span><div><h2 style="margin:0">${esc(S.name)}</h2><p style="margin:4px 0">${levelName(S.xp)} · ⭐ ${S.xp} XP · 🔥 ${S.streak}-day streak · 🧊 ${S.freezes || 0} freeze(s)</p></div></div>
+  ${nx ? `<div class="bar"><i style="width:${(S.xp - base) / (nx[0] - base) * 100}%"></i></div><small>${nx[0] - S.xp} XP to ${nx[1]}</small>` : '<small>Top level reached! 🎉</small>'}
+  <p>Choose an avatar:</p><div class="row" id="av">${AVATARS.map(a => `<button class="btn alt" style="padding:6px 10px;font-size:1.4rem" data-a="${a}">${a}</button>`).join('')}</div></div>
+  <div class="card"><b>About me</b><textarea id="bio" rows="3" maxlength="160" placeholder="A short bio (160 characters)">${esc(S.bio || '')}</textarea><button class="btn" id="sb">Save bio</button></div>
+  <div class="card"><b>Settings</b>
+  <label class="row"><input type="checkbox" id="bg" ${S.beginner ? 'checked' : ''} style="width:auto"> 🌱 Beginner mode: no hearts lost, plus a hint button in quizzes</label>
+  <label class="row"><input type="checkbox" id="sx" ${S.sfx !== false ? 'checked' : ''} style="width:auto"> 🔊 Sounds and confetti</label>
+  <label class="row"><input type="checkbox" id="sc" ${S.showcase ? 'checked' : ''} style="width:auto"> 🖼 Show my projects in the public gallery</label>
+  <p><a href="#reminder">⏰ Set a daily reminder</a></p></div>
+  <div class="card"><b>🔗 Your public page</b><p><a href="#user/${esc(user ? user.uid : '')}">Open my public profile</a></p></div>
+  <div class="card"><b>🏅 Achievements (${un.length}/${ACH.length})</b>${ACH.map(a => `<p>${a[2](S) ? '🏆' : '🔒'} <b>${a[0]}</b> — ${a[1]}</p>`).join('')}</div>
+  <div class="card"><b>📁 Portfolio</b><p>Lessons: ${LESSONS.filter(l => S.done[l.id]).map(l => l.title).join(', ') || 'none yet'}</p>${Object.entries(S.projects || {}).map(([id, p]) => { const m = PROJECTS.find(x => x[0] === id); const u = safeUrl(p && p.url); return m && u ? `<p>• ${esc(m[1])}: <a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></p>` : ''; }).join('') || '<p>No projects yet.</p>'}</div>`;
+  M.querySelectorAll('#av button').forEach(b => b.onclick = async () => { S.avatar = b.dataset.a; await save(); V.profile(); });
+  $('#sb').onclick = async () => { S.bio = $('#bio').value.slice(0, 160); await save(); toast('Bio saved'); };
+  $('#bg').onchange = () => { S.beginner = $('#bg').checked; save(); };
+  $('#sx').onchange = () => { S.sfx = $('#sx').checked; save(); };
+  $('#sc').onchange = () => { S.showcase = $('#sc').checked; save(); };
+};
+V.user = async uid => {
+  if (!user) return M.innerHTML = '<div class="card">Sign in first.</div>';
+  M.innerHTML = '<div class="card">Loading…</div>';
+  let p; try { const d = await FB.getDoc(FB.doc(FB.db, 'profiles', uid)); if (!d.exists()) return M.innerHTML = '<div class="card">Profile not found.</div>'; p = d.data(); } catch (e) { return M.innerHTML = '<div class="card">Could not load this profile.</div>'; }
+  const mine = uid === user.uid, f = (S.following || []).includes(uid);
+  const badges = (p.badges || []).map(n => [n]);
+  const projs = p.showcase ? Object.entries(p.projects || {}).map(([id, pr]) => { const m = PROJECTS.find(x => x[0] === id), u = safeUrl(pr && pr.url); return m && u ? `<p>• ${esc(m[1])}: <a href="${esc(u)}" target="_blank" rel="noopener">open</a></p>` : ''; }).join('') : '';
+  M.innerHTML = `<div class="card"><div class="row" style="gap:12px"><span style="font-size:3rem">${esc(p.avatar || '🙂')}</span><div><h2 style="margin:0">${esc(p.name || 'Dev')}</h2><p style="margin:4px 0">${levelName(p.xp)} · ⭐ ${p.xp || 0} XP · 🔥 ${p.streak || 0}-day streak</p></div></div>
+  ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}${mine ? '' : `<button class="btn ${f ? 'alt' : ''}" id="fo">${f ? 'Unfollow' : 'Follow'}</button>`}</div>
+  <div class="card"><b>🏅 Badges (${badges.length})</b><p>${badges.map(a => '🏆 ' + esc(a[0])).join(' · ') || 'None yet'}</p></div>
+  <div class="card"><b>📚 Lessons completed:</b> ${(p.doneCount || 0)}</div>${projs ? `<div class="card"><b>🖼 Projects</b>${projs}</div>` : ''}`;
+  if (!mine) $('#fo').onclick = async () => { S.following = (S.following || []).includes(uid) ? S.following.filter(x => x !== uid) : [...(S.following || []), uid].slice(-100); await save(); V.user(uid); };
+};
+V.feed = async () => {
+  if (!user) return M.innerHTML = '<div class="card">Sign in first.</div>';
+  const ids = (S.following || []).slice(0, 30);
+  M.innerHTML = '<h2>📰 Friends activity</h2><div class="card" id="fd">Loading…</div>';
+  if (!ids.length) return $('#fd').innerHTML = 'Follow some friends to see what they are up to. <a href="#friends">Find friends</a>';
+  const docs = await Promise.all(ids.map(id => FB.getDoc(FB.doc(FB.db, 'profiles', id)).then(d => d.exists() ? { id, ...d.data() } : null).catch(() => null)));
+  const items = []; docs.filter(Boolean).forEach(p => (p.act || []).forEach(a => items.push({ n: p.name || 'Dev', av: p.avatar || '🙂', id: p.id, t: a.t, d: a.d })));
+  items.sort((a, b) => b.d - a.d);
+  $('#fd').innerHTML = items.slice(0, 40).map(x => `<p>${esc(x.av)} <a href="#user/${esc(x.id)}">${esc(x.n)}</a> ${esc(x.t)} <small style="color:#9CA3AF">· ${ago(x.d)}</small></p>`).join('') || 'No activity yet.';
+};
+V.duels = async () => {
+  if (!user) return M.innerHTML = '<div class="card">Sign in first.</div>';
+  S.duels = S.duels || []; const fol = S.following || [];
+  M.innerHTML = '<h2>⚔️ Quiz duels</h2><div class="card"><p>Challenge a friend to 5 questions. You play first, then send them a link. The higher score wins, and a tie goes to the faster player.</p><div class="row"><select id="df"><option value="">Loading friends…</option></select><button class="btn" id="dgo">Challenge</button></div></div><div class="card" id="dl">Loading…</div>';
+  const docs = {}, uniq = [...new Set([...fol, ...S.duels.map(d => d.opp)])].slice(0, 40);
+  await Promise.all(uniq.map(async id => { docs[id] = await FB.getDoc(FB.doc(FB.db, 'profiles', id)).then(d => d.exists() ? d.data() : null).catch(() => null); }));
+  $('#df').innerHTML = fol.length ? fol.map(id => `<option value="${esc(id)}">${esc(docs[id]?.name || 'Friend')}</option>`).join('') : '<option value="">Follow friends first</option>';
+  $('#dl').innerHTML = S.duels.map(d => {
+    const o = docs[d.opp], oe = (o?.duels || []).find(x => x.id === d.id && x.role !== d.role), res = oe ? duelResult(d, oe) : (d.role === 'a' ? 'Waiting for them' : '');
+    return `<p>${esc(o?.avatar || '🙂')} vs <b>${esc(o?.name || d.oppName || 'Friend')}</b> · you ${d.score}/5${oe ? ' · them ' + oe.score + '/5' : ''} · ${res}${d.role === 'a' && !oe ? ` <button class="btn alt" data-l="${esc(d.id)}">Share link</button>` : ''}</p>`;
+  }).join('') || 'No duels yet.';
+  M.querySelectorAll('button[data-l]').forEach(b => b.onclick = () => shareDuel(b.dataset.l));
+  $('#dgo').onclick = () => { const f = $('#df').value; if (!f) return alert('Follow a friend first (Friends page).'); startDuel(f, docs[f]?.name || 'Friend'); };
+};
+V.duel = async arg => {
+  if (!user) return M.innerHTML = '<div class="card">Sign in first, then open the link again.</div>';
+  const [uid, id] = (arg || '').split('~'); S.duels = S.duels || [];
+  M.innerHTML = '<div class="card">Loading challenge…</div>';
+  let a, A; try { const d = await FB.getDoc(FB.doc(FB.db, 'profiles', uid)); A = d.data(); a = (A?.duels || []).find(x => x.id === id && x.role === 'a'); } catch (e) { }
+  if (!a) return M.innerHTML = '<div class="card">Challenge not found.</div>';
+  if (a.opp !== user.uid) return M.innerHTML = '<div class="card">This challenge was sent to someone else.</div>';
+  const show = m => { M.innerHTML = `<div class="card"><h2>${duelResult(m, a)}</h2><p>You ${m.score}/5 · ${esc(A.name || 'Friend')} ${a.score}/5</p><a class="btn" href="#duels" style="text-decoration:none;display:inline-block">My duels</a></div>`; };
+  const mine = S.duels.find(x => x.id === id); if (mine) return show(mine);
+  const qs = (a.qs || []).map(r => { const [lid, k] = r.split(':'); return LESSONS.find(l => l.id === lid)?.qs[+k]; }).filter(Boolean);
+  if (qs.length < 5) return M.innerHTML = '<div class="card">Some questions are missing. Ask your friend for a new challenge.</div>';
+  M.innerHTML = `<div class="card"><h2>⚔️ ${esc(A.name || 'A friend')} challenged you!</h2><p>5 questions. Answer as fast as you can without mistakes.</p><button class="btn" id="dst">Start</button></div>`;
+  $('#dst').onclick = () => playDuel(qs, async res => {
+    const m = { id, role: 'b', opp: uid, oppName: A.name || 'Friend', score: res.score, time: res.time, ts: Date.now() };
+    S.duels.unshift(m); S.duels = S.duels.slice(0, 20); logAct('played a quiz duel against ' + (A.name || 'a friend')); await save(); sfx('win'); show(m);
+  });
+};
+V.gallery = async () => {
+  if (!user) return M.innerHTML = '<div class="card">Sign in first.</div>';
+  M.innerHTML = '<h2>🖼 Project gallery</h2><p style="color:#9CA3AF">Projects from learners who chose to share them. Turn yours on in your <a href="#profile">Profile</a>.</p><div id="gg">Loading…</div>';
+  try {
+    const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'profiles'), FB.orderBy('xp', 'desc'), FB.limit(50))), cards = [];
+    r.docs.forEach(d => { const p = d.data(); if (!p.showcase) return; Object.entries(p.projects || {}).forEach(([pid, pr]) => { const m = PROJECTS.find(x => x[0] === pid), u = safeUrl(pr && pr.url); if (m && u) cards.push(`<div class="card"><span class="tag">${esc(m[1])}</span><p>${esc(p.avatar || '🙂')} <a href="#user/${esc(d.id)}">${esc(p.name || 'Dev')}</a></p><a class="btn" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">Open project</a></div>`); }); });
+    $('#gg').innerHTML = cards.join('') || '<div class="card">No shared projects yet. Finish a project and turn on sharing in your Profile to be the first!</div>';
+  } catch (e) { $('#gg').textContent = 'Gallery unavailable.'; }
+};
+V.placement = () => {
+  const Qs = [['What does a variable do?', 'Draws a picture|Stores a value|Connects to the internet|Deletes files', 1], ['What does a loop do?', 'Names a file|Stops the computer|Repeats code|Saves a game', 2], ['Which one is used to build web pages?', 'HTML|Excel|Photoshop|Paint', 0], ['What is a function?', 'A kind of error|A computer part|A website|A named block of code you can reuse', 3], ['What does SQL work with?', 'Photos|Databases|Music|Fonts', 1], ['What does an if statement do?', 'Runs code only when something is true|Repeats code forever|Deletes code|Names a variable', 0]];
+  const PATHS = [['Websites', 'Web Developer'], ['Servers and the code behind apps', 'Backend Developer'], ['Data tools and databases', 'Data Engineer'], ['Phone apps', 'Mobile Developer'], ['Fast, low-level software', 'Systems Programmer']];
+  let i = 0, score = 0;
+  const step = () => {
+    if (i < Qs.length) {
+      const Q = Qs[i]; M.innerHTML = `<div class="card"><div class="bar"><i style="width:${i / (Qs.length + 1) * 100}%"></i></div><p>Question ${i + 1}/${Qs.length + 1}</p><h3>${esc(Q[0])}</h3><div id="ans"></div><button class="btn alt" id="skip">I don't know</button></div>`;
+      Q[1].split('|').forEach((t, k) => { const b = document.createElement('button'); b.className = 'opt'; b.textContent = t; b.onclick = () => { if (k === Q[2]) score++; i++; step(); }; $('#ans').appendChild(b); });
+      $('#skip').onclick = () => { i++; step(); };
+    } else {
+      M.innerHTML = `<div class="card"><div class="bar"><i style="width:90%"></i></div><h3>Last one: what would you love to build?</h3><div id="ans"></div></div>`;
+      PATHS.forEach(([lab, car]) => { const b = document.createElement('button'); b.className = 'opt'; b.textContent = lab; b.onclick = () => done(car); $('#ans').appendChild(b); });
+    }
+  };
+  const done = async car => {
+    const lvl = score <= 2 ? 'beginner' : score <= 4 ? 'some-experience' : 'confident', first = CAREERS[car][0], title = LESSONS.find(l => l.id === first).title;
+    S.placed = { score, career: car, d: dayStr(0) }; await save();
+    M.innerHTML = `<div class="card"><h2>You scored ${score}/${Qs.length}</h2><p>You look like a <b>${lvl}</b> learner. Suggested path: <b>${esc(car)}</b>.</p><p>${score <= 2 ? 'Start with "How Code Works", then ' + esc(title) + '.' : 'Start with ' + esc(title) + '.'}</p><button class="btn" id="up">Use this path and start</button></div>`;
+    $('#up').onclick = async () => { S.career = car; await save(); location.hash = score <= 2 ? 'lesson/how-code-works' : 'lesson/' + first; };
+  };
+  step();
+};
+V.reminder = () => {
+  M.innerHTML = `<h2>⏰ Daily reminder</h2><div class="card"><p>Pick a time. CodeVerse reminds you while the site is open. For a reminder that also works when the site is closed, add a repeating alarm to your phone's calendar below.</p><div class="row"><input type="time" id="rt" value="${esc(S.remind || '18:00')}" style="width:auto"><button class="btn" id="rs">Save reminder</button><button class="btn alt" id="rc">Turn off</button></div><p style="color:#9CA3AF">${S.remind ? 'Reminder set for ' + esc(S.remind) + '.' : 'No reminder set.'}</p></div><div class="card"><b>📅 Phone calendar reminder</b><p>Adds a daily repeating event at the time above. Open the downloaded file to add it to your calendar.</p><button class="btn" id="ri">Download calendar reminder</button></div>`;
+  $('#rs').onclick = async () => { S.remind = $('#rt').value || '18:00'; if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) { } } await save(); V.reminder(); };
+  $('#rc').onclick = async () => { S.remind = ''; await save(); V.reminder(); };
+  $('#ri').onclick = () => remindICS($('#rt').value || '18:00');
+};
+V.more = () => {
+  const T = [['#placement', '🎯', 'Where do I start?', 'A 1-minute quiz that suggests your path'], ['#lab', '🧩', 'Code Lab', 'Fill in the blanks and fix the bug'], ['#explain', '🤖', 'AI code explainer', 'Paste code, get a line-by-line explanation'], ['#interview', '💼', 'Interview practice', 'Common questions and coding problems'], ['#sql', '🗄', 'SQL lab', 'Practise queries on a sample database'], ['#typing', '⌨️', 'Typing test', 'Get faster at typing code'], ['#duels', '⚔️', 'Quiz duels', 'Challenge a friend'], ['#feed', '📰', 'Friends activity', 'See what your friends finished'], ['#gallery', '🖼', 'Project gallery', 'Projects shared by learners'], ['#reminder', '⏰', 'Daily reminder', 'Never miss a practice day'], ['#goal', '🎯', 'Weekly goal', 'Set how many lessons per week']];
+  M.innerHTML = '<h2>More to explore</h2><div class="grid">' + T.map(t => `<a class="card" href="${t[0]}" style="text-decoration:none;color:inherit"><div style="font-size:2rem">${t[1]}</div><b>${t[2]}</b><p style="margin:4px 0;color:#9CA3AF">${t[3]}</p></a>`).join('') + '</div>';
 };
 V.playground = () => {
   const web = ['HTML', 'CSS', 'JavaScript (live preview)'], st = { Python: 'print("Hello")', JavaScript: 'console.log("Hello")', Java: 'public class Main{public static void main(String[] a){System.out.println("Hello");}}', C: '#include <stdio.h>\nint main(){printf("Hello");}', 'C++': '#include <iostream>\nint main(){std::cout<<"Hello";}', Go: 'package main\nimport "fmt"\nfunc main(){fmt.Println("Hello")}' };
   M.innerHTML = `<div class="row"><select id="lang">${[...web, ...Object.keys(LANGS)].map(l => `<option>${l}</option>`).join('')}</select><input id="tm" type="number" min="1" value="15" style="width:80px" title="Practice minutes"><button class="btn alt" id="tb">Start timer</button><span id="td"></span><button class="btn" id="run">▶ Run</button></div>
   <div class="row" style="margin:8px 0"><input id="sn" placeholder="Name this code" style="width:140px"><button class="btn alt" id="sv">💾 Save</button><select id="ld" style="width:140px"></select><button class="btn alt" id="op">Open</button><button class="btn alt" id="dl">🗑</button></div>
   <div id="ed"></div><textarea id="stdin" rows="2" placeholder="stdin (optional)"></textarea><iframe id="pv" sandbox="allow-scripts" hidden></iframe><pre id="out">Output appears here.</pre>
-  <div class="card"><b>🤖 AI Tutor</b><input id="q" placeholder="Ask about your code…"><button class="btn" id="ask">Ask</button><p id="ans"></p></div>`;
+  <div class="card"><b>🤖 AI Tutor</b><input id="q" placeholder="Ask about your code…"><button class="btn" id="ask">Ask</button> <button class="btn alt" id="rv">🔍 Review my code</button><p id="ans" style="white-space:pre-wrap"></p></div>`;
   let t; $('#tb').onclick = () => { clearInterval(t); let s = $('#tm').value * 60; t = setInterval(() => { $('#td').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (--s < 0) { clearInterval(t); $('#td').textContent = "⏰ Time's up!"; } }, 1000); };
   window.require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs' } });
   window.require(['vs/editor/editor.main'], () => {
@@ -1385,6 +1723,10 @@ V.playground = () => {
     };
     $('#op').onclick = () => { const x = SN().find(y => y.n === $('#ld').value); if (!x) return; L.value = x.lang; if (!phone) monaco.editor.setModelLanguage(ed.getModel(), mode()); ed.setValue(x.code); $('#sn').value = x.n; };
     $('#dl').onclick = async () => { const n = $('#ld').value; if (!n || !confirm('Delete "' + n + '"?')) return; S.snips = SN().filter(x => x.n !== n); await save(); fill(); };
+    $('#rv').onclick = async () => {
+      $('#ans').textContent = 'Reviewing your code…';
+      $('#ans').textContent = await askAI('You are CodeVerse AI Tutor. Review this ' + L.value + ' code for a learner. Give: 1) what it does, 2) any bugs, 3) two ways to improve it. Be concise and friendly. Plain text only.\n\nCode:\n' + ed.getValue().slice(0, 6000));
+    };
     $('#ask').onclick = async () => {
       const prov = C.prov || 'gemini', key = prov === 'gemini' ? C.gk : C.ak;
       if (!key && !C.proxy) return $('#ans').textContent = 'Add your AI key in Settings (Gemini has a free tier).';
@@ -1423,9 +1765,9 @@ V.settings = () => {
 V.career = () => {
   const INFO = { 'Web Developer': 'Build websites and web apps', 'Backend Developer': 'Servers, databases and APIs', 'Data Engineer': 'Move and shape data', 'Mobile Developer': 'Apps for phones', 'Systems Programmer': 'Fast, low-level software' };
   const draw = () => {
-    const ids = CAREERS[S.career] || [], dn = ids.filter(x => S.done[x]).length;
+    const ids = CAREERS[S.career] || [], dn = ids.filter(x => S.done[x]).length, nx = ids.find(y => !S.done[y]);
     M.innerHTML = '<h2>Choose your career path</h2><div class="grid">' + Object.keys(CAREERS).map(c => `<div class="card pick ${c === S.career ? 'on' : ''}" data-c="${c}"><b>${c}</b><p style="color:#9CA3AF;margin:6px 0">${INFO[c]}</p>${[...new Set(CAREERS[c].map(x => LESSONS.find(l => l.id === x).lang))].map(g => `<span class="tag">${g}</span> `).join('')}</div>`).join('') + '</div>' +
-      (ids.length ? `<h3>${S.career} roadmap</h3><div class="bar"><i style="width:${dn / ids.length * 100}%"></i></div>` + ids.map((id, n) => { const l = LESSONS.find(x => x.id === id); return `<div class="card"><span class="tag">Step ${n + 1}</span> <b>${l.title}</b> ${S.done[id] ? '✅' : ''}<br><a href="#lesson/${id}">${S.done[id] ? 'Review' : 'Start'}</a></div>`; }).join('') : '<p>Pick a career to see your roadmap.</p>');
+      (ids.length ? `<h3>${S.career} roadmap</h3><div class="bar"><i style="width:${dn / ids.length * 100}%"></i></div>` + `<p style="color:#9CA3AF">${nx ? 'You are here: <b>' + LESSONS.find(x => x.id === nx).title + '</b>' : '🎉 You finished this path!'}</p>` + '<div class="map">' + ids.map(id => { const l = LESSONS.find(x => x.id === id); return `<div class="mp ${S.done[id] ? 'ok' : id === nx ? 'now' : ''}"><b>${l.title}</b> <span class="tag">${l.lang}</span><br><a href="#lesson/${id}">${S.done[id] ? 'Review' : id === nx ? 'Start here' : 'Start'}</a></div>`; }).join('') + '</div>' : '<p>Pick a career to see your roadmap.</p>');
     M.querySelectorAll('.pick').forEach(e => e.onclick = () => { S.career = e.dataset.c; save(); draw(); });
   };
   draw();
@@ -1448,14 +1790,6 @@ V.projects = () => {
   M.querySelectorAll('button[data-id]').forEach(b => b.onclick = () => { const u = $('#u' + b.dataset.id).value.trim(); if (!/^https:\/\/github\.com\/[^\/]+\/[^\/]+/.test(u)) return alert('Enter a valid GitHub repo URL.');
     S.projects[b.dataset.id] = { url: u }; S.xp += 50; save(); V.projects(); });
 };
-V.profile = () => {
-  const un = ACH.filter(a => a[2](S));
-  M.innerHTML = `<div class="card"><h2>${S.name}</h2><p>${S.career || 'No career selected'} · ⭐ ${S.xp} XP · 🔥 ${S.streak}-day streak</p><textarea id="bio" rows="3" placeholder="About me (shown in your portfolio)">${S.bio || ''}</textarea><button class="btn" id="sb">Save bio</button></div>
-  <div class="card"><b>🏅 Achievements (${un.length}/${ACH.length})</b>${ACH.map(a => `<p>${a[2](S) ? '🏆' : '🔒'} <b>${a[0]}</b> — ${a[1]}</p>`).join('')}</div>
-  <div class="card"><b>🎓 Certificates</b><p>Finish a career path to earn one.</p><a class="btn" href="#certs" style="text-decoration:none;display:inline-block">My certificates</a></div>
-  <div class="card"><b>📁 Portfolio</b><p>Lessons: ${LESSONS.filter(l => S.done[l.id]).map(l => l.title).join(', ') || 'none yet'}</p>${Object.entries(S.projects || {}).map(([id, p]) => `<p>• ${PROJECTS.find(x => x[0] === id)[1]}: <a href="${p.url}" target="_blank" rel="noopener">${p.url}</a></p>`).join('') || '<p>No projects yet.</p>'}</div>`;
-  $('#sb').onclick = () => { S.bio = $('#bio').value; save(); };
-};
 V.daily = () => {
   S.daily = S.daily || {}; const c = todaysChallenge(), today = dayStr(0);
   const dots = () => [6, 5, 4, 3, 2, 1, 0].map(o => S.daily[dayStr(o)] ? '🟢' : '⚪').join(' ');
@@ -1468,27 +1802,18 @@ V.daily = () => {
     const o = $('#dout'); o.hidden = false; o.textContent = 'Running…'; $('#drun').disabled = true;
     const r = await run(+$('#dlang').value, $('#dsrc').value, c.stdin || ''); const ok = r.ok && r.stdout === c.exp;
     let msg = r.out + (ok ? '\n✅ Correct!' : '\n❌ Not yet');
-    if (ok && !S.daily[today]) { S.daily[today] = 1; S.xp += 30; msg += ' +30 XP'; await save(); stat(); }
+    if (ok && !S.daily[today]) { S.daily[today] = 1; S.xp += 30; logAct('solved the daily challenge'); msg += ' +30 XP'; await save(); stat(); }
     o.textContent = msg; $('#drun').disabled = false;
   };
-};
-V.certs = () => {
-  S.certs = S.certs || {}; const got = Object.keys(CAREERS).filter(c => careerDone(c)); let ch = false;
-  got.forEach(c => { if (!S.certs[c]) { S.certs[c] = dayStr(0); ch = true; } }); if (ch) save();
-  M.innerHTML = '<h2>🎓 Certificates</h2>' + (got.length ? '' : '<div class="card"><p>Finish every lesson in a career path to earn its certificate.</p><a class="btn" href="#career" style="text-decoration:none">Choose a path</a></div>') +
-    Object.keys(CAREERS).map((c, i) => { const ids = CAREERS[c], n = ids.filter(x => S.done[x]).length;
-      return got.includes(c) ? `<div class="card"><b>${esc(c)}</b> ✅<img id="ci${i}" alt="Certificate" style="width:100%;border-radius:10px;margin:10px 0"><a class="btn" id="cd${i}" style="text-decoration:none;display:inline-block">Download image</a></div>`
-        : `<div class="card"><b>${esc(c)}</b><div class="bar"><i style="width:${n / ids.length * 100}%"></i></div><p style="color:#9CA3AF">${n}/${ids.length} lessons done</p></div>`; }).join('');
-  Object.keys(CAREERS).forEach((c, i) => { if (!got.includes(c)) return; const u = drawCert(S.name || 'Learner', c, S.certs[c] || dayStr(0)); $('#ci' + i).src = u; const a = $('#cd' + i); a.href = u; a.download = 'CodeVerse-' + c.replace(/\W+/g, '-') + '.png'; });
 };
 V.friends = async () => {
   if (!user) return M.innerHTML = '<div class="card"><p>Sign in to follow friends.</p></div>';
   S.following = S.following || [];
-  M.innerHTML = '<h2>👥 Friends</h2><div class="card"><b>Find people</b><input id="fs" placeholder="Search by name…"><div id="fl">Loading…</div></div><div class="card"><b>Following</b><div id="ff">Loading…</div></div><p style="color:#9CA3AF">Other learners can see your name, XP and streak.</p>';
+  M.innerHTML = '<h2>👥 Friends</h2><p><a href="#feed">📰 Activity feed</a> · <a href="#duels">⚔️ Quiz duels</a></p><div class="card"><b>Find people</b><input id="fs" placeholder="Search by name…"><div id="fl">Loading…</div></div><div class="card"><b>Following</b><div id="ff">Loading…</div></div><p style="color:#9CA3AF">Other learners can see your name, XP and streak.</p>';
   let people = [];
-  try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'users'), FB.orderBy('xp', 'desc'), FB.limit(50))); people = r.docs.filter(d => d.id !== user.uid).map(d => ({ id: d.id, ...d.data() })); } catch (e) { $('#fl').textContent = 'Could not load people.'; $('#ff').textContent = ''; return; }
-  for (const id of S.following) if (!people.find(p => p.id === id)) try { const d = await FB.getDoc(FB.doc(FB.db, 'users', id)); if (d.exists()) people.push({ id, ...d.data() }); } catch (e) { }
-  const row = p => `<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(p.name || 'Dev')} · ⭐ ${p.xp || 0} · 🔥 ${p.streak || 0}</span><button class="btn ${S.following.includes(p.id) ? 'alt' : ''}" data-f="${esc(p.id)}">${S.following.includes(p.id) ? 'Unfollow' : 'Follow'}</button></div>`;
+  try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'profiles'), FB.orderBy('xp', 'desc'), FB.limit(50))); people = r.docs.filter(d => d.id !== user.uid).map(d => ({ id: d.id, ...d.data() })); } catch (e) { $('#fl').textContent = 'Could not load people.'; $('#ff').textContent = ''; return; }
+  for (const id of S.following) if (!people.find(p => p.id === id)) try { const d = await FB.getDoc(FB.doc(FB.db, 'profiles', id)); if (d.exists()) people.push({ id, ...d.data() }); } catch (e) { }
+  const row = p => `<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(p.avatar || '🙂')} <a href="#user/${esc(p.id)}">${esc(p.name || 'Dev')}</a> · ⭐ ${p.xp || 0} · 🔥 ${p.streak || 0}</span><button class="btn ${S.following.includes(p.id) ? 'alt' : ''}" data-f="${esc(p.id)}">${S.following.includes(p.id) ? 'Unfollow' : 'Follow'}</button></div>`;
   const draw = () => {
     const q = $('#fs').value.toLowerCase();
     $('#fl').innerHTML = people.filter(p => (p.name || '').toLowerCase().includes(q)).map(row).join('') || 'No one found yet.';
@@ -1497,6 +1822,197 @@ V.friends = async () => {
   };
   $('#fs').oninput = draw; draw();
 };
+V.glossary = () => {
+  M.innerHTML = '<h2>📖 Glossary</h2><div class="card"><input id="gq" placeholder="Search a word, like loop or variable"><p id="gc" style="color:#9CA3AF"></p><dl class="gl" id="gl"></dl></div>';
+  const draw = () => {
+    const q = $('#gq').value.trim().toLowerCase();
+    const list = GLOSSARY.filter(g => !q || g[0].toLowerCase().includes(q) || g[1].toLowerCase().includes(q));
+    $('#gc').textContent = list.length + ' of ' + GLOSSARY.length + ' words';
+    $('#gl').innerHTML = list.map(g => `<dt>${esc(g[0])}</dt><dd>${esc(g[1])}${g[2] ? `<br><code>${esc(g[2])}</code>` : ''}</dd>`).join('') || '<dd>No match. Try another word.</dd>';
+  };
+  $('#gq').oninput = draw; draw();
+};
+V.goal = () => {
+  const draw = () => {
+    const n = weekCount(S), g = S.goal || 3, left = g - n;
+    M.innerHTML = `<h2>🎯 Weekly goal</h2><div class="card" style="text-align:center">${goalRing(n, g, 140)}<p><b>${left <= 0 ? '🎉 Goal reached! Keep going if you like.' : left + ' more lesson' + (left === 1 ? '' : 's') + ' to go this week'}</b></p><p style="color:#9CA3AF">A lesson counts when you pass its quiz (7 out of 10) for the first time. Your count restarts every Monday.</p></div>
+    <div class="card row"><span>Lessons per week:</span><select id="gs">${[1, 2, 3, 4, 5, 7, 10].map(x => `<option ${x === g ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`;
+    $('#gs').onchange = async () => { S.goal = +$('#gs').value; await save(); draw(); };
+  };
+  draw();
+};
+V.flash = () => {
+  S.cards = S.cards || {};
+  const langs = [...new Set(LESSONS.filter(l => S.done[l.id]).map(l => l.lang))];
+  if (!langs.length) return M.innerHTML = '<h2>🃏 Flashcards</h2><div class="card"><p>Finish a lesson first. Your flashcards come from the quizzes of lessons you have completed.</p><a class="btn" href="#lesson" style="text-decoration:none">Browse lessons</a></div>';
+  M.innerHTML = `<h2>🃏 Flashcards</h2><div class="card"><p>Review questions from lessons you finished. Cards you miss come back more often.</p><div class="row"><select id="fg"><option value="">All finished lessons</option>${langs.map(g => `<option>${esc(g)}</option>`).join('')}</select><button class="btn" id="fgo">Start (10 cards)</button></div></div><div id="fc"></div>`;
+  $('#fgo').onclick = () => {
+    const pool = flashPool($('#fg').value).sort((a, b) => ((S.cards[a.k] || 0) - (S.cards[b.k] || 0)) || Math.random() - .5).slice(0, 10);
+    if (!pool.length) return $('#fc').innerHTML = '<div class="card">No cards for this choice yet.</div>';
+    let i = 0, known = 0; const F = $('#fc');
+    const show = () => {
+      if (i >= pool.length) { save(); return F.innerHTML = `<div class="card fcard"><h3>🎉 Done!</h3><p>You knew ${known} of ${pool.length}.</p><button class="btn" id="again">Review more</button></div>`, $('#again').onclick = () => $('#fgo').onclick(); }
+      const c = pool[i];
+      F.innerHTML = `<div class="card fcard"><span class="tag" style="align-self:center">${esc(c.g)}</span><h3>${esc(c.t)}</h3><p id="ans" hidden><b>${esc(c.a)}</b></p><button class="btn" id="rev">Show answer</button><div class="row" id="gb" hidden style="justify-content:center"><button class="btn" id="ok">✅ Got it</button><button class="btn alt" id="no">🔁 Again</button></div><small style="color:#9CA3AF">Card ${i + 1} of ${pool.length}</small></div>`;
+      $('#rev').onclick = () => { $('#ans').hidden = false; $('#rev').hidden = true; $('#gb').hidden = false; };
+      $('#ok').onclick = () => { S.cards[c.k] = Math.min(5, (S.cards[c.k] || 0) + 1); known++; i++; show(); };
+      $('#no').onclick = () => { S.cards[c.k] = 1; i++; show(); };
+    };
+    show();
+  };
+};
+/* ---------- code lab data ---------- */
+const FILL = [
+  ['f1', 'Python', '___ i in range(3):\n    print(i)', ['if', 'def', 'for', 'import'], 2],
+  ['f2', 'Python', 'def add(a, b):\n    ___ a + b', ['print', 'return', 'give', 'send'], 1],
+  ['f3', 'Python', 'fruits = ["apple", "pear"]\nprint(fruits[___])  # prints apple', ['1', '2', '0', '3'], 2],
+  ['f4', 'JavaScript', '___ name = "Ada";', ['int', 'string', 'dim', 'let'], 3],
+  ['f5', 'HTML', '<___ href="https://example.com">Link</___>', ['a', 'link', 'url', 'href'], 0],
+  ['f6', 'HTML', '<h1>Hello</___>', ['end', '/h1', 'h1', 'close'], 2],
+  ['f7', 'SQL', 'SELECT name ___ users;', ['IN', 'OF', 'AT', 'FROM'], 3],
+  ['f8', 'Python', 'if age >= 18:\n    print("adult")\n___:\n    print("minor")', ['elif', 'otherwise', 'else', 'then'], 2],
+  ['f9', 'CSS', 'p { ___: blue; }', ['color', 'font', 'text', 'paint'], 0],
+  ['f10', 'Python', 'count = 0\n___ count < 3:\n    count = count + 1', ['loop', 'until', 'for', 'while'], 3],
+  ['f11', 'JavaScript', 'console.___("Hello");', ['write', 'log', 'print', 'say'], 1],
+  ['f12', 'Java', 'System.out.___("Hi");', ['say', 'echo', 'println', 'log'], 2]];
+const BUGS = [
+  ['b1', 'Python', 71, 'for i in range(3)\n    print(i)', '0\n1\n2', 'Look at the end of the first line.'],
+  ['b2', 'Python', 71, 'Print("Hello")', 'Hello', 'Python is case-sensitive.'],
+  ['b3', 'Python', 71, 'def greet(name):\nreturn "Hi " + name\nprint(greet("Ada"))', 'Hi Ada', 'The body of a function must be indented.'],
+  ['b4', 'Python', 71, 'x = 5\nif x = 5:\n    print("five")', 'five', 'Use == to compare. A single = assigns.'],
+  ['b5', 'Python', 71, 'age = 20\nprint("Age: " + age)', 'Age: 20', 'You cannot add text and a number. Try a comma or str().'],
+  ['b6', 'Python', 71, 'for i in range(1, 5):\n    print(i)', '1\n2\n3\n4\n5', 'range stops just before the second number.'],
+  ['b7', 'JavaScript', 63, 'console.log("Hi"', 'Hi', 'Check the brackets.'],
+  ['b8', 'JavaScript', 63, 'const n = 1;\nn = n + 1;\nconsole.log(n);', '2', 'A const cannot change. Use let instead.'],
+  ['b9', 'Python', 71, 'name = "Ada"\nprint(naem)', 'Ada', 'Check the spelling of the variable.'],
+  ['b10', 'Python', 71, 'def add(a, b):\n    a + b\nprint(add(2, 3))', '5', 'The function must return its result.']];
+const LANG_OPTS = '<option value="71">Python</option><option value="63">JavaScript</option><option value="74">TypeScript</option><option value="62">Java (class Main)</option><option value="54">C++</option><option value="50">C</option><option value="60">Go</option><option value="72">Ruby</option><option value="68">PHP</option><option value="64">Lua</option>';
+
+/* ---------- interview data ---------- */
+const IV_CONCEPTS = [
+  ['What is the difference between a list and a dictionary?', 'A list stores items in order and you reach them by position (index). A dictionary stores values under names (keys), so you look things up by key.'],
+  ['What is a function and why use one?', 'A named, reusable block of code. It avoids repeating yourself and makes programs easier to read and test.'],
+  ['What is the difference between = and == ?', 'A single = assigns a value to a variable. == compares two values and gives true or false. (JavaScript also has === which checks the type too.)'],
+  ['What is a loop? Name two kinds.', 'Code that repeats. A for loop repeats a set number of times or once per item. A while loop repeats while a condition stays true.'],
+  ['What is recursion?', 'A function that calls itself on a smaller version of the problem. It needs a base case so it knows when to stop.'],
+  ['What is an API?', 'A set of rules that lets programs talk to each other, often over the internet, for example asking a server for weather data.'],
+  ['What is the difference between a compiler and an interpreter?', 'A compiler translates the whole program before it runs. An interpreter reads and runs it line by line.'],
+  ['What does a SQL JOIN do?', 'It combines rows from two tables that share a related value, like users and their orders.'],
+  ['What is a primary key?', 'A column whose value is unique for every row, so each row can be identified.'],
+  ['What is object-oriented programming?', 'Organising code around objects that bundle data with the functions that use it. Key ideas: classes, encapsulation, inheritance and polymorphism.'],
+  ['What is Big O notation?', 'A way to describe how the time or memory an algorithm needs grows as the input gets bigger, like O(n) or O(n squared).'],
+  ['What is the difference between a stack and a queue?', 'A stack is last in, first out, like a pile of plates. A queue is first in, first out, like a line of people.'],
+  ['What is Git?', 'A version control tool. It records changes to your code so you can go back, compare versions and work with other people.'],
+  ['What is the difference between GET and POST?', 'GET asks for data and puts its details in the URL. POST sends data in the body of the request, such as a submitted form.'],
+  ['What do null or None mean?', 'A special value meaning "nothing here". Using it by mistake is a common source of bugs.'],
+  ['How do you approach debugging?', 'Read the error message, reproduce the problem, check values with prints or a debugger, and change one thing at a time.'],
+  ['What is the difference between let, const and var in JavaScript?', 'let and const are block-scoped, and const cannot be reassigned. var is older and function-scoped, so let and const are preferred.'],
+  ['What is a database index?', 'A structure that makes finding rows faster, like the index of a book. The cost is extra storage and slightly slower writes.'],
+  ['What is the difference between HTTP and HTTPS?', 'HTTPS is HTTP encrypted with TLS, so the data between the browser and the server cannot easily be read or changed by others.'],
+  ['What is a REST API?', 'An API that uses normal web requests (GET, POST, PUT, DELETE) on URLs that stand for things, like /users/5, and usually returns JSON.']];
+const IV_CODE = [
+  { t: 'FizzBuzz: print the numbers 1 to 15, one per line. For multiples of 3 print Fizz, for multiples of 5 print Buzz, for both print FizzBuzz.', exp: '1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz' },
+  { t: 'Read a word and print Yes if it is a palindrome, otherwise No.', stdin: 'racecar', exp: 'Yes' },
+  { t: 'Read n and print the n-th Fibonacci number (fib(1) = 1, fib(2) = 1).', stdin: '10', exp: '55' },
+  { t: 'Read n and print n factorial.', stdin: '5', exp: '120' },
+  { t: 'Read a word and print how many vowels (a, e, i, o, u) it has.', stdin: 'interview', exp: '4' },
+  { t: 'Read numbers on one line separated by spaces and print the largest.', stdin: '3 9 2 7', exp: '9' },
+  { t: 'Read two words (one per line) and print Yes if they are anagrams, otherwise No.', stdin: 'listen\nsilent', exp: 'Yes' },
+  { t: 'Read n and print Prime if it is a prime number, otherwise Not prime.', stdin: '29', exp: 'Prime' },
+  { t: 'Read a sentence and print how many words it has.', stdin: 'learning to code is fun', exp: '5' },
+  { t: 'Read numbers on one line separated by spaces and print their sum.', stdin: '1 2 3 4', exp: '10' }];
+
+/* ---------- SQL lab data ---------- */
+const SQL_SETUP = "CREATE TABLE students(id INTEGER PRIMARY KEY, name TEXT, age INTEGER, city TEXT);\nINSERT INTO students VALUES (1,'Ada',20,'London'),(2,'Ben',22,'Paris'),(3,'Chloe',19,'London'),(4,'Dev',25,'Delhi'),(5,'Eli',21,'Paris');\nCREATE TABLE courses(id INTEGER PRIMARY KEY, title TEXT, credits INTEGER);\nINSERT INTO courses VALUES (1,'Python',5),(2,'HTML',3),(3,'SQL',4);\nCREATE TABLE enrollments(student_id INTEGER, course_id INTEGER, grade INTEGER);\nINSERT INTO enrollments VALUES (1,1,90),(1,3,85),(2,1,70),(3,2,95),(4,3,60),(5,1,88),(5,2,92);\n";
+const SQL_EX = [['All students', 'SELECT * FROM students;'], ['Students in London', "SELECT name, age FROM students WHERE city = 'London';"], ['Average grade per course', 'SELECT c.title, AVG(e.grade) AS avg_grade\nFROM enrollments e JOIN courses c ON c.id = e.course_id\nGROUP BY c.title;'], ['Who got what', 'SELECT s.name, c.title, e.grade\nFROM enrollments e\nJOIN students s ON s.id = e.student_id\nJOIN courses c ON c.id = e.course_id\nORDER BY e.grade DESC;']];
+
+/* ---------- typing data ---------- */
+const TYPING = ['print("Hello, CodeVerse!")', 'for i in range(5): print(i)', 'const sum = (a, b) => a + b;', '<h1 class="title">Welcome</h1>', 'SELECT name FROM users WHERE age > 18;', 'if (score >= 10) { console.log("Win"); }', 'def square(n): return n * n', 'p { color: blue; margin: 0; }'];
+function typingStats(target, typed, ms) {
+  let ok = 0; for (let k = 0; k < target.length; k++) if (typed[k] === target[k]) ok++;
+  return { acc: Math.round(ok / target.length * 100), wpm: Math.round((target.length / 5) / Math.max(ms / 60000, 1 / 600)) };
+}
+
+V.lab = () => {
+  S.lab = S.lab || {};
+  M.innerHTML = '<h2>🧩 Code Lab</h2><div class="row"><button class="btn" id="tf">Fill the blank</button><button class="btn alt" id="tb">Fix the bug</button></div><p style="color:#9CA3AF">Fill-in-the-blank gives 5 XP and each bug fix gives 15 XP, once each.</p><div id="lb2"></div>';
+  const fill = () => {
+    $('#lb2').innerHTML = FILL.map(f => `<div class="card"><span class="tag">${esc(f[1])}</span> <span id="m-${f[0]}">${S.lab[f[0]] ? '✅' : ''}</span><pre>${esc(f[2])}</pre><div class="row">${f[3].map((o, k) => `<button class="btn alt" data-f="${f[0]}" data-k="${k}">${esc(o)}</button>`).join('')}</div><p id="r-${f[0]}"></p></div>`).join('');
+    M.querySelectorAll('button[data-f]').forEach(b => b.onclick = async () => {
+      const f = FILL.find(x => x[0] === b.dataset.f), ok = +b.dataset.k === f[4], r = $('#r-' + f[0]);
+      if (!ok) { sfx('bad'); r.textContent = '❌ Not that one. Try another.'; return; }
+      sfx('ok'); let t = '✅ Correct!';
+      if (!S.lab[f[0]]) { S.lab[f[0]] = 1; S.xp += 5; t += ' +5 XP'; $('#m-' + f[0]).textContent = '✅'; await save(); }
+      r.textContent = t; M.querySelectorAll(`button[data-f="${f[0]}"]`).forEach(x => x.disabled = true);
+    });
+  };
+  const bugs = () => {
+    $('#lb2').innerHTML = BUGS.map(b => `<div class="card"><span class="tag">${esc(b[1])}</span> <span id="m-${b[0]}">${S.lab[b[0]] ? '✅' : ''}</span><p>This code has a bug. Fix it so it prints exactly:</p><pre>${esc(b[4])}</pre><textarea id="t-${b[0]}" rows="4" spellcheck="false" autocapitalize="off">${esc(b[3])}</textarea><div class="row"><button class="btn" data-r="${b[0]}">Run &amp; check</button><button class="btn alt" data-h="${b[0]}">💡 Hint</button></div><p id="r-${b[0]}" style="white-space:pre-wrap"></p></div>`).join('');
+    M.querySelectorAll('button[data-h]').forEach(h => h.onclick = () => { $('#r-' + h.dataset.h).textContent = '💡 ' + BUGS.find(x => x[0] === h.dataset.h)[5]; });
+    M.querySelectorAll('button[data-r]').forEach(h => h.onclick = async () => {
+      const b = BUGS.find(x => x[0] === h.dataset.r), r = $('#r-' + b[0]); r.textContent = 'Running…'; h.disabled = true;
+      const res = await run(b[2], $('#t-' + b[0]).value); h.disabled = false;
+      if (res.ok && res.stdout === b[4]) {
+        sfx('ok'); let t = '✅ Fixed!'; if (!S.lab[b[0]]) { S.lab[b[0]] = 1; S.xp += 15; t += ' +15 XP'; $('#m-' + b[0]).textContent = '✅'; await save(); } r.textContent = t;
+      } else { sfx('bad'); r.textContent = '❌ Not yet.\n' + res.out; }
+    });
+  };
+  $('#tf').onclick = fill; $('#tb').onclick = bugs; fill();
+};
+V.explain = () => {
+  M.innerHTML = '<h2>🤖 AI code explainer</h2><div class="card"><p>Paste any code. The AI tutor explains it line by line in simple words.</p><textarea id="ec" rows="8" placeholder="Paste code here" spellcheck="false" autocapitalize="off"></textarea><button class="btn" id="eg">Explain it</button><p id="eo" style="white-space:pre-wrap"></p></div>';
+  $('#eg').onclick = async () => {
+    const c = $('#ec').value.trim().slice(0, 6000); if (!c) return $('#eo').textContent = 'Paste some code first.';
+    $('#eo').textContent = 'Thinking…'; $('#eg').disabled = true;
+    $('#eo').textContent = await askAI('You are a patient coding teacher for beginners. Explain this code line by line in simple words, then give a one-sentence summary. Use plain text only.\n\nCode:\n' + c);
+    $('#eg').disabled = false;
+  };
+};
+V.interview = () => {
+  S.iv = S.iv || {};
+  M.innerHTML = '<h2>💼 Interview practice</h2><div class="row"><button class="btn" id="i1">Concept questions</button><button class="btn alt" id="i2">Coding problems</button></div><div id="iv"></div>';
+  const concepts = () => {
+    $('#iv').innerHTML = '<p style="color:#9CA3AF">Say your own answer out loud first, then check the model answer.</p>' + IV_CONCEPTS.map((c, i) => `<div class="card"><b>${esc(c[0])}</b><p id="ia${i}" hidden>${esc(c[1])}</p><button class="btn alt" data-i="${i}">Show answer</button></div>`).join('');
+    M.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => { const p = $('#ia' + b.dataset.i); p.hidden = !p.hidden; b.textContent = p.hidden ? 'Show answer' : 'Hide answer'; });
+  };
+  const coding = () => {
+    $('#iv').innerHTML = '<p style="color:#9CA3AF">Solve in any language. Each problem gives 10 XP the first time.</p>' + IV_CODE.map((c, i) => `<div class="card"><b>${esc(c.t)}</b>${c.stdin ? `<p style="color:#9CA3AF">Test input: <code>${esc(c.stdin.replace(/\n/g, ' / '))}</code> ${S.iv['c' + i] ? '✅' : ''}</p>` : (S.iv['c' + i] ? '<p>✅</p>' : '')}<select id="il${i}" style="width:auto">${LANG_OPTS}</select><textarea id="is${i}" rows="5" spellcheck="false" autocapitalize="off" placeholder="Write your code"></textarea><button class="btn" data-c="${i}">Run &amp; check</button><p id="ir${i}" style="white-space:pre-wrap"></p></div>`).join('');
+    M.querySelectorAll('button[data-c]').forEach(h => h.onclick = async () => {
+      const i = +h.dataset.c, c = IV_CODE[i], r = $('#ir' + i); r.textContent = 'Running…'; h.disabled = true;
+      const res = await run(+$('#il' + i).value, $('#is' + i).value, c.stdin || ''); h.disabled = false;
+      if (res.ok && res.stdout === c.exp) { sfx('ok'); let t = '✅ Correct!'; if (!S.iv['c' + i]) { S.iv['c' + i] = 1; S.xp += 10; t += ' +10 XP'; await save(); } r.textContent = t; }
+      else { sfx('bad'); r.textContent = '❌ Not yet.\n' + res.out; }
+    });
+  };
+  $('#i1').onclick = concepts; $('#i2').onclick = coding; concepts();
+};
+V.sql = () => {
+  M.innerHTML = `<h2>🗄 SQL lab</h2><div class="card"><b>Sample database</b><pre>students(id, name, age, city)\ncourses(id, title, credits)\nenrollments(student_id, course_id, grade)</pre><p>5 students, 3 courses and 7 enrollments. Tap an example to load it:</p><div class="row" id="ex"></div></div><div class="card"><textarea id="sq" rows="5" spellcheck="false" autocapitalize="off">SELECT * FROM students;</textarea><button class="btn" id="sr">▶ Run query</button><pre id="so" hidden></pre></div>`;
+  SQL_EX.forEach(([lab, code]) => { const b = document.createElement('button'); b.className = 'btn alt'; b.textContent = lab; b.onclick = () => { $('#sq').value = code; }; $('#ex').appendChild(b); });
+  $('#sr').onclick = async () => {
+    let qy = $('#sq').value.trim(); if (!qy) return; if (!qy.endsWith(';')) qy += ';';
+    const o = $('#so'); o.hidden = false; o.textContent = 'Running…'; $('#sr').disabled = true;
+    let r = await run(82, '.headers on\n.mode column\n' + SQL_SETUP + qy);
+    if (!r.ok && /near "\.|unknown command|syntax error/i.test(r.out)) r = await run(82, SQL_SETUP + qy);
+    o.textContent = r.out || '(no rows)'; $('#sr').disabled = false;
+  };
+};
+V.typing = () => {
+  let target = '', t0 = 0, done = false; S.typing = S.typing || { best: 0, runs: 0 };
+  M.innerHTML = `<h2>⌨️ Typing test</h2><div class="card"><p>Type the code below exactly. Your speed starts when you type the first key. Best: <b id="tb">${S.typing.best}</b> WPM · Tests done: ${S.typing.runs}</p><pre id="tt" style="white-space:pre-wrap;font-size:1.1rem"></pre><textarea id="tin" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Start typing here"></textarea><div class="row"><button class="btn alt" id="tn">New text</button></div><p id="tr"></p></div>`;
+  const draw = () => { const v = $('#tin').value; $('#tt').innerHTML = [...target].map((ch, k) => `<span style="color:${k < v.length ? (v[k] === ch ? '#10b981' : '#f87171') : '#9CA3AF'}">${esc(ch)}</span>`).join(''); };
+  const next = () => { target = TYPING[Math.floor(Math.random() * TYPING.length)]; t0 = 0; done = false; $('#tin').value = ''; $('#tin').disabled = false; $('#tr').textContent = ''; draw(); };
+  $('#tin').oninput = async () => {
+    const v = $('#tin').value; if (!t0) t0 = Date.now(); draw();
+    if (!done && v.length >= target.length) {
+      done = true; $('#tin').disabled = true; const st = typingStats(target, v, Date.now() - t0); S.typing.runs++;
+      const rec = st.acc >= 90 && st.wpm > S.typing.best; if (rec) { S.typing.best = st.wpm; $('#tb').textContent = st.wpm; confetti(); }
+      $('#tr').textContent = `⚡ ${st.wpm} WPM · ${st.acc}% accurate${rec ? ' · 🎉 New best!' : st.acc < 90 ? ' (reach 90% accuracy to set a record)' : ''}`; sfx('ok'); await save();
+    }
+  };
+  $('#tn').onclick = next; next();
+};
+
 function route() {
   clearInterval(qTimer);
   let [h, arg] = (location.hash.slice(1) || 'dashboard').split('/'); if (LOCKED && h === 'settings') h = 'dashboard';
