@@ -71,15 +71,45 @@ function pubOf() {
     projects: S.showcase ? (S.projects || {}) : {}, duels: (S.duels || []).slice(0, 20), career: S.career || ''
   };
 }
-async function save() {
-  checkBadges(); checkLevel();
-  localStorage.cv_state = JSON.stringify(S);
-  if (user) try {
+/* ---------- cloud saving (throttled) and daily-limit notice ---------- */
+let quotaUntil = 0, saveTimer = 0, dirty = false, quotaShownAt = 0;
+const isQuota = e => /resource-exhausted|quota/i.test(String((e && e.code) || '') + ' ' + String((e && e.message) || ''));
+function nextResetAt() {
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
+  const p = Object.fromEntries(f.formatToParts(new Date()).map(x => [x.type, x.value]));
+  return Date.now() + (86400 - (+p.hour * 3600 + +p.minute * 60 + +p.second)) * 1000;
+}
+function quotaHit() {
+  quotaUntil = nextResetAt();
+  if (Date.now() - quotaShownAt < 18e5) return; quotaShownAt = Date.now();
+  const ms = quotaUntil - Date.now(), h = Math.floor(ms / 36e5), m = Math.round(ms % 36e5 / 6e4);
+  const when = new Date(quotaUntil).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  let bar = document.getElementById('quota');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'quota'; bar.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:97;background:#92400e;color:#fff;padding:12px 40px 12px 14px;border-radius:12px;box-shadow:0 6px 24px #0008'; document.body.appendChild(bar); }
+  bar.innerHTML = '<b>⚠️ CodeVerse has reached its free daily limit.</b><br>Saving and online features (leaderboard, friends, duels) are paused. They should come back around ' + esc(when) + ' (in about ' + h + ' h ' + m + ' min). Your progress is kept on this device and will sync after the reset.<button id="qx" style="position:absolute;top:6px;right:10px;background:none;border:0;color:#fff;font-size:1.3rem;width:auto">×</button>';
+  document.getElementById('qx').onclick = () => bar.remove();
+}
+async function cloudSave() {
+  if (!user) return; clearTimeout(saveTimer); saveTimer = 0;
+  if (Date.now() < quotaUntil) { dirty = true; return; }
+  dirty = false;
+  try {
     await FB.setDoc(FB.doc(FB.db, 'users', user.uid), S);
     const pub = pubOf(), key = JSON.stringify(pub);
-    if (key !== save.last) { await FB.setDoc(FB.doc(FB.db, 'profiles', user.uid), { ...pub, updated: Date.now() }); save.last = key; }
-  } catch (e) { console.error(e); }
+    if (key !== cloudSave.last) { await FB.setDoc(FB.doc(FB.db, 'profiles', user.uid), { ...pub, updated: Date.now() }); cloudSave.last = key; }
+  } catch (e) { dirty = true; if (isQuota(e)) quotaHit(); else console.error(e); }
 }
+async function save(now) {
+  checkBadges(); checkLevel(); S.savedAt = Date.now();
+  localStorage.cv_state = JSON.stringify(S);
+  if (!user) return;
+  if (now === true) return cloudSave();
+  dirty = true; if (!saveTimer) saveTimer = setTimeout(cloudSave, 30000);
+}
+setInterval(() => { if (dirty && user && !saveTimer && Date.now() >= quotaUntil) cloudSave(); }, 120000);
+addEventListener('visibilitychange', () => { if (document.hidden && dirty) cloudSave(); });
+addEventListener('pagehide', () => { if (dirty) cloudSave(); });
+addEventListener('unhandledrejection', ev => { if (isQuota(ev.reason)) quotaHit(); });
 setInterval(() => { regen(); $('#hb').textContent = '❤ ' + S.hearts + '/15'; }, 1000);
 
 /* ---------- lessons (each lesson must have exactly 10 questions) ---------- */
@@ -1240,7 +1270,15 @@ async function initFB() {
   const app = a.initializeApp(C.fb); FB = { ...au, ...f, auth: au.getAuth(app), db: f.getFirestore(app) };
   await new Promise(res => FB.onAuthStateChanged(FB.auth, async u => {
     user = u;
-    if (u) { const d = (await FB.getDoc(FB.doc(FB.db, 'users', u.uid))).data(); S = d || S; S.name = u.displayName || 'Dev'; touchStreak(); await save(); }
+    if (u) {
+      let d = null, loc = null; try { loc = JSON.parse(localStorage.cv_state || 'null'); } catch (e) { }
+      try { d = (await FB.getDoc(FB.doc(FB.db, 'users', u.uid))).data(); } catch (e) { if (isQuota(e)) quotaHit(); else console.error(e); d = undefined; }
+      const mine = loc && loc.uid === u.uid ? loc : null;
+      if (d === undefined) S = mine || def();
+      else if (mine && (mine.savedAt || 0) > ((d && d.savedAt) || 0)) S = mine;
+      else S = d || mine || def();
+      S.uid = u.uid; S.name = u.displayName || 'Dev'; touchStreak(); await save(true);
+    }
     res(); if (!u) route(); }));
 }
 function touchStreak() {
@@ -1251,7 +1289,7 @@ function touchStreak() {
   S.lastDay = t;
   if (S.streak > 0 && S.streak % 7 === 0 && (S.freezes || 0) < 2) { S.freezes = (S.freezes || 0) + 1; toast('🧊 You earned a streak freeze!'); }
 }
-$('#lo').onclick = async () => { if (FB) await FB.signOut(FB.auth); user = null; route(); };
+$('#lo').onclick = async () => { if (dirty) await cloudSave(); if (FB) await FB.signOut(FB.auth); user = null; route(); };
 
 /* ---------- views ---------- */
 function tryIt(root) {
@@ -1469,7 +1507,7 @@ function startDuel(fid, fname) {
     const id = user.uid.slice(0, 5) + Date.now().toString(36);
     S.duels = S.duels || [];
     S.duels.unshift({ id, role: 'a', opp: fid, oppName: fname, score: res.score, time: res.time, ts: Date.now(), qs: pick.map(p => p.r) }); S.duels = S.duels.slice(0, 20);
-    logAct('challenged ' + fname + ' to a quiz duel'); await save();
+    logAct('challenged ' + fname + ' to a quiz duel'); await save(true);
     M.innerHTML = `<div class="card"><h2>You scored ${res.score}/5</h2><p>Now send ${esc(fname)} the link so they can play the same questions.</p><div class="row"><button class="btn" id="dsh">Share challenge link</button><a class="btn alt" href="#duels" style="text-decoration:none">My duels</a></div></div>`;
     $('#dsh').onclick = () => shareDuel(id);
   });
@@ -1505,7 +1543,7 @@ V.login = () => {
   <div class="card" id="signin" style="max-width:420px;margin:18px auto;text-align:center"><h2 class="logo" style="margin-top:0">Ready to start?</h2><p>Sign in or register with Google. It takes a few seconds.</p>
   ${C.fb ? '<button class="btn" id="g">Continue with Google</button>' : '<p>First, add your Firebase config.</p><a href="#settings">Open Settings</a>'}<p id="e" style="color:#f87171"></p></div>`;
   $('#th2').onclick = toggleTheme; $('#top-go').onclick = () => $('#signin').scrollIntoView({ behavior: 'smooth' });
-  if (C.fb) $('#g').onclick = async () => { try { await FB.signInWithPopup(FB.auth, new FB.GoogleAuthProvider()); location.hash = 'dashboard'; route(); } catch (x) { $('#e').textContent = x.message; } };
+  if (C.fb) $('#g').onclick = async () => { try { await FB.signInWithPopup(FB.auth, new FB.GoogleAuthProvider()); location.hash = 'dashboard'; route(); } catch (x) { if (isQuota(x)) quotaHit(); $('#e').textContent = x.message; } };
 };
 V.dashboard = async () => {
   regen(); const n = Object.keys(S.done).length;
@@ -1520,7 +1558,7 @@ V.dashboard = async () => {
   $('#car').onchange = e => { S.career = e.target.value; save(); };
   const tick = () => { if (!$('#h')) return clearInterval(hTimer); regen(); $('#h').textContent = S.hearts + '/15'; $('#nx').textContent = S.hearts < 15 ? 'Next heart in ' + Math.ceil((REGEN - (Date.now() - S.heartsAt)) / 1000) + 's' : 'Full'; };
   tick(); clearInterval(hTimer); hTimer = setInterval(tick, 1000);
-  if (user) try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'profiles'), FB.orderBy('xp', 'desc'), FB.limit(10))); $('#lb').innerHTML = r.docs.map(d => `<li>${esc(d.data().avatar || "")} <a href="#user/${d.id}">${esc(d.data().name)}</a> — ${d.data().xp} XP</li>`).join(''); } catch (e) { $('#lb').textContent = 'Leaderboard unavailable'; }
+  if (user) try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'profiles'), FB.orderBy('xp', 'desc'), FB.limit(10))); $('#lb').innerHTML = r.docs.map(d => `<li>${esc(d.data().avatar || "")} <a href="#user/${d.id}">${esc(d.data().name)}</a> — ${d.data().xp} XP</li>`).join(''); } catch (e) { if (isQuota(e)) quotaHit(); $('#lb').textContent = 'Leaderboard unavailable'; }
 };
 V.lesson = id => {
   S.marks = S.marks || [];
@@ -1573,7 +1611,7 @@ V.lesson = id => {
     if (retry) { M.innerHTML = `<div class="card"><h2>Retry finished</h2><p>You got ${rr}/${queue.length} right this time. Retries give no XP, but they help you learn.</p><a class="btn" href="#lesson/${L.id}" style="text-decoration:none;display:inline-block">Back to the lesson</a></div>`; return; }
     const pass = right >= 7;
     if (pass && !S.done[L.id]) { S.done[L.id] = 1; weekBump(); S.xp += L.xp; logAct('completed ' + L.title); }
-    await save(); if (pass) { confetti(); sfx('win'); }
+    await save(true); if (pass) { confetti(); sfx('win'); }
     M.innerHTML = `<div class="card"><h2>${pass ? '🎉 Lesson complete!' : 'Keep practicing'}</h2><p>${right}/10 correct · ${S.xp} XP · ${levelName(S.xp)}</p><div class="row">${wrong.length ? `<button class="btn alt" id="rw">🔁 Retry the ${wrong.length} you missed</button>` : ''}<a class="btn" href="#dashboard" style="text-decoration:none">Dashboard</a></div></div>`;
     if (wrong.length) $('#rw').onclick = () => { retry = true; queue = [...wrong]; i = 0; rr = 0; ask(); };
   }
@@ -1601,7 +1639,7 @@ V.profile = () => {
 V.user = async uid => {
   if (!user) return M.innerHTML = '<div class="card">Sign in first.</div>';
   M.innerHTML = '<div class="card">Loading…</div>';
-  let p; try { const d = await FB.getDoc(FB.doc(FB.db, 'profiles', uid)); if (!d.exists()) return M.innerHTML = '<div class="card">Profile not found.</div>'; p = d.data(); } catch (e) { return M.innerHTML = '<div class="card">Could not load this profile.</div>'; }
+  let p; try { const d = await FB.getDoc(FB.doc(FB.db, 'profiles', uid)); if (!d.exists()) return M.innerHTML = '<div class="card">Profile not found.</div>'; p = d.data(); } catch (e) { if (isQuota(e)) quotaHit(); return M.innerHTML = '<div class="card">Could not load this profile.</div>'; }
   const mine = uid === user.uid, f = (S.following || []).includes(uid);
   const badges = (p.badges || []).map(n => [n]);
   const projs = p.showcase ? Object.entries(p.projects || {}).map(([id, pr]) => { const m = PROJECTS.find(x => x[0] === id), u = safeUrl(pr && pr.url); return m && u ? `<p>• ${esc(m[1])}: <a href="${esc(u)}" target="_blank" rel="noopener">open</a></p>` : ''; }).join('') : '';
@@ -1616,7 +1654,7 @@ V.feed = async () => {
   const ids = (S.following || []).slice(0, 30);
   M.innerHTML = '<h2>📰 Friends activity</h2><div class="card" id="fd">Loading…</div>';
   if (!ids.length) return $('#fd').innerHTML = 'Follow some friends to see what they are up to. <a href="#friends">Find friends</a>';
-  const docs = await Promise.all(ids.map(id => FB.getDoc(FB.doc(FB.db, 'profiles', id)).then(d => d.exists() ? { id, ...d.data() } : null).catch(() => null)));
+  const docs = await Promise.all(ids.map(id => FB.getDoc(FB.doc(FB.db, 'profiles', id)).then(d => d.exists() ? { id, ...d.data() } : null).catch(e => { if (isQuota(e)) quotaHit(); return null; })));
   const items = []; docs.filter(Boolean).forEach(p => (p.act || []).forEach(a => items.push({ n: p.name || 'Dev', av: p.avatar || '🙂', id: p.id, t: a.t, d: a.d })));
   items.sort((a, b) => b.d - a.d);
   $('#fd').innerHTML = items.slice(0, 40).map(x => `<p>${esc(x.av)} <a href="#user/${esc(x.id)}">${esc(x.n)}</a> ${esc(x.t)} <small style="color:#9CA3AF">· ${ago(x.d)}</small></p>`).join('') || 'No activity yet.';
@@ -1626,7 +1664,7 @@ V.duels = async () => {
   S.duels = S.duels || []; const fol = S.following || [];
   M.innerHTML = '<h2>⚔️ Quiz duels</h2><div class="card"><p>Challenge a friend to 5 questions. You play first, then send them a link. The higher score wins, and a tie goes to the faster player.</p><div class="row"><select id="df"><option value="">Loading friends…</option></select><button class="btn" id="dgo">Challenge</button></div></div><div class="card" id="dl">Loading…</div>';
   const docs = {}, uniq = [...new Set([...fol, ...S.duels.map(d => d.opp)])].slice(0, 40);
-  await Promise.all(uniq.map(async id => { docs[id] = await FB.getDoc(FB.doc(FB.db, 'profiles', id)).then(d => d.exists() ? d.data() : null).catch(() => null); }));
+  await Promise.all(uniq.map(async id => { docs[id] = await FB.getDoc(FB.doc(FB.db, 'profiles', id)).then(d => d.exists() ? d.data() : null).catch(e => { if (isQuota(e)) quotaHit(); return null; }); }));
   $('#df').innerHTML = fol.length ? fol.map(id => `<option value="${esc(id)}">${esc(docs[id]?.name || 'Friend')}</option>`).join('') : '<option value="">Follow friends first</option>';
   $('#dl').innerHTML = S.duels.map(d => {
     const o = docs[d.opp], oe = (o?.duels || []).find(x => x.id === d.id && x.role !== d.role), res = oe ? duelResult(d, oe) : (d.role === 'a' ? 'Waiting for them' : '');
@@ -1649,7 +1687,7 @@ V.duel = async arg => {
   M.innerHTML = `<div class="card"><h2>⚔️ ${esc(A.name || 'A friend')} challenged you!</h2><p>5 questions. Answer as fast as you can without mistakes.</p><button class="btn" id="dst">Start</button></div>`;
   $('#dst').onclick = () => playDuel(qs, async res => {
     const m = { id, role: 'b', opp: uid, oppName: A.name || 'Friend', score: res.score, time: res.time, ts: Date.now() };
-    S.duels.unshift(m); S.duels = S.duels.slice(0, 20); logAct('played a quiz duel against ' + (A.name || 'a friend')); await save(); sfx('win'); show(m);
+    S.duels.unshift(m); S.duels = S.duels.slice(0, 20); logAct('played a quiz duel against ' + (A.name || 'a friend')); await save(true); sfx('win'); show(m);
   });
 };
 V.gallery = async () => {
@@ -1659,7 +1697,7 @@ V.gallery = async () => {
     const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'profiles'), FB.orderBy('xp', 'desc'), FB.limit(50))), cards = [];
     r.docs.forEach(d => { const p = d.data(); if (!p.showcase) return; Object.entries(p.projects || {}).forEach(([pid, pr]) => { const m = PROJECTS.find(x => x[0] === pid), u = safeUrl(pr && pr.url); if (m && u) cards.push(`<div class="card"><span class="tag">${esc(m[1])}</span><p>${esc(p.avatar || '🙂')} <a href="#user/${esc(d.id)}">${esc(p.name || 'Dev')}</a></p><a class="btn" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">Open project</a></div>`); }); });
     $('#gg').innerHTML = cards.join('') || '<div class="card">No shared projects yet. Finish a project and turn on sharing in your Profile to be the first!</div>';
-  } catch (e) { $('#gg').textContent = 'Gallery unavailable.'; }
+  } catch (e) { if (isQuota(e)) quotaHit(); $('#gg').textContent = 'Gallery unavailable.'; }
 };
 V.placement = () => {
   const Qs = [['What does a variable do?', 'Draws a picture|Stores a value|Connects to the internet|Deletes files', 1], ['What does a loop do?', 'Names a file|Stops the computer|Repeats code|Saves a game', 2], ['Which one is used to build web pages?', 'HTML|Excel|Photoshop|Paint', 0], ['What is a function?', 'A kind of error|A computer part|A website|A named block of code you can reuse', 3], ['What does SQL work with?', 'Photos|Databases|Music|Fonts', 1], ['What does an if statement do?', 'Runs code only when something is true|Repeats code forever|Deletes code|Names a variable', 0]];
@@ -1811,7 +1849,7 @@ V.friends = async () => {
   S.following = S.following || [];
   M.innerHTML = '<h2>👥 Friends</h2><p><a href="#feed">📰 Activity feed</a> · <a href="#duels">⚔️ Quiz duels</a></p><div class="card"><b>Find people</b><input id="fs" placeholder="Search by name…"><div id="fl">Loading…</div></div><div class="card"><b>Following</b><div id="ff">Loading…</div></div><p style="color:#9CA3AF">Other learners can see your name, XP and streak.</p>';
   let people = [];
-  try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'profiles'), FB.orderBy('xp', 'desc'), FB.limit(50))); people = r.docs.filter(d => d.id !== user.uid).map(d => ({ id: d.id, ...d.data() })); } catch (e) { $('#fl').textContent = 'Could not load people.'; $('#ff').textContent = ''; return; }
+  try { const r = await FB.getDocs(FB.query(FB.collection(FB.db, 'profiles'), FB.orderBy('xp', 'desc'), FB.limit(50))); people = r.docs.filter(d => d.id !== user.uid).map(d => ({ id: d.id, ...d.data() })); } catch (e) { if (isQuota(e)) quotaHit(); $('#fl').textContent = 'Could not load people.'; $('#ff').textContent = ''; return; }
   for (const id of S.following) if (!people.find(p => p.id === id)) try { const d = await FB.getDoc(FB.doc(FB.db, 'profiles', id)); if (d.exists()) people.push({ id, ...d.data() }); } catch (e) { }
   const row = p => `<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(p.avatar || '🙂')} <a href="#user/${esc(p.id)}">${esc(p.name || 'Dev')}</a> · ⭐ ${p.xp || 0} · 🔥 ${p.streak || 0}</span><button class="btn ${S.following.includes(p.id) ? 'alt' : ''}" data-f="${esc(p.id)}">${S.following.includes(p.id) ? 'Unfollow' : 'Follow'}</button></div>`;
   const draw = () => {
