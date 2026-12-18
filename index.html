@@ -1238,7 +1238,284 @@ L9('lua-basics', 'Lua', 'Lua Basics', '<p>Lua is a small, fast scripting languag
   ['How do you write a comment?', '// text|-- text|# text|/* text', 1], ['What is a table in Lua?', 'A kind of error|Its main data structure for lists and objects|A type of loop|A string', 1],
   ['for i = 1, 3 do print(i) end prints…', '0 1 2|1 2|3|1 2 3 (one per line)', 3], ['What does #t return for a list t?', 'The first item|The length of the list|A comment|Nothing', 1]]);
 
-const CAREERS = { 'Web Developer': ['html-basics', 'html-forms', 'html-semantic', 'css-basics', 'css-layout', 'css-adv', 'js-variables', 'js-functions', 'js-objects', 'js-drills', 'js-async', 'php-basics', 'php-functions', 'php-arrays', 'php-drills', 'php-web', 'ts-basics'], 'Backend Developer': ['python-basics', 'python-functions', 'python-collections', 'python-drills', 'python-oop', 'sql-basics', 'sql-joins', 'sql-design', 'sql-sub', 'java-basics', 'java-methods', 'java-classes', 'java-drills', 'java-oop2', 'go-basics', 'go-functions', 'go-structs', 'go-drills', 'go-conc', 'ruby-basics', 'ruby-functions', 'ruby-classes', 'ruby-drills', 'ruby-adv', 'csharp-basics', 'csharp-functions', 'csharp-classes', 'csharp-drills', 'csharp-async'], 'Data Engineer': ['python-basics', 'python-functions', 'python-collections', 'python-drills', 'python-oop', 'sql-basics', 'sql-joins', 'sql-design', 'sql-sub', 'r-basics'], 'Mobile Developer': ['java-basics', 'java-methods', 'java-classes', 'java-drills', 'java-oop2', 'kotlin-basics', 'kotlin-functions', 'kotlin-classes', 'kotlin-drills', 'kotlin-adv', 'swift-basics', 'swift-functions', 'swift-structs', 'swift-drills', 'swift-adv', 'dart-basics', 'dart-functions', 'dart-classes', 'dart-drills', 'dart-async', 'js-variables', 'js-functions', 'js-objects', 'js-drills', 'js-async'], 'Systems Programmer': ['c-basics', 'c-functions', 'c-arrays', 'c-drills', 'c-memory', 'cpp-basics', 'cpp-functions', 'cpp-classes', 'cpp-drills', 'cpp-stl', 'rust-basics', 'rust-functions', 'rust-structs', 'rust-drills', 'rust-own', 'java-basics', 'python-basics', 'lua-basics'] };
+/* ---------- career lessons: game, security, DevOps, AI, data, testing ---------- */
+L9("game-design", "Game Design", "Game Design Basics", P("Before any code, a game needs a good <b>design<\/b>. Designers think about what the player does, what makes it challenging, and why it feels rewarding.") + H("The core loop") + P("Most games repeat a simple cycle: the player <b>acts<\/b>, faces a <b>challenge<\/b>, and gets a <b>reward<\/b>. Then it starts again, a little harder. In a platformer that might be: jump, avoid enemies, collect coins.") + H("Things designers care about") + UL(["<b>Mechanics<\/b>: the rules and actions players can use, like jumping or shooting.", "<b>Feedback<\/b>: sounds, effects and numbers that show what just happened.", "<b>Difficulty curve<\/b>: how hard the game gets over time.", "<b>Balance<\/b>: no option should be far too strong or too weak."]) + P("Designers build a quick, rough <b>prototype<\/b> first and watch real people <b>playtest<\/b> it. What confuses players tells you what to fix."), [
+  ["What is a core game loop?", "The repeating cycle of actions that makes up the main gameplay|A loop in the code that never ends|A level selection menu|The loading screen", 0],
+  ["Why do games give players feedback such as sounds and effects?", "To use more memory|To make the game slower|To hide bugs|To show the player what their actions did", 3],
+  ["What is a difficulty curve?", "The shape of the game screen|A graphics setting|How hard the game gets as the player progresses|The speed of the computer", 2],
+  ["What is a prototype?", "The final polished game|A quick, rough version used to test an idea|A game trailer|A type of controller", 1],
+  ["A good first level usually should...", "Teach the basic controls safely|Be the hardest level|Have no instructions at all|Last two hours", 0],
+  ["What is a game mechanic?", "A person who fixes computers|The game price|The music style|A rule or action players can use, like jumping", 3],
+  ["Why do playtesting?", "To make the game file smaller|To check the monitor|To watch real players and find what is confusing or not fun|To write the story", 2],
+  ["What does balancing a game mean?", "Putting the score in the middle|Making sure no option is far too strong or too weak|Using equal amounts of colour|Keeping the frame rate low", 1],
+  ["What is a game genre?", "The type of game, like puzzle or racing|The game engine|The save file|The graphics card", 0],
+  ["Which of these is a reward in many games?", "A bug|A slower computer|A longer loading screen|Points, items or unlocking a new level", 3]]);
+L9("game-loop", "Game Design", "Game Loops and Frames", P("A game is never really \"waiting\". It runs a <b>game loop<\/b> many times every second. Each pass through the loop is called a <b>frame<\/b>.") + UL(["<b>1. Input<\/b>: read what the player pressed.", "<b>2. Update<\/b>: change the game state (move characters, add score).", "<b>3. Render<\/b>: draw the new picture on the screen."]) + P("Games aim for about 60 frames per second (<b>60 FPS<\/b>) so motion looks smooth. Here is a tiny loop that runs 5 frames:") + X("71", "score = 0\nfor frame in range(1, 6):\n    score += 10\n    print(\"Frame\", frame, \"score\", score)") + P("Real games use <b>delta time<\/b>, the time since the last frame, so characters move at the same real speed on fast and slow devices."), [
+  ["What does a game loop do?", "Runs once when the game is installed|Repeats: read input, update the game, draw the screen|Only draws the menu|Saves the game file", 1],
+  ["What is a frame?", "One single picture drawn on the screen|A level|A save slot|A sound effect", 0],
+  ["What does 60 FPS mean?", "The game has 60 levels|The game lasts 60 seconds|There are 60 players|The game draws 60 frames every second", 3],
+  ["In a game loop, what usually comes first each frame?", "Quitting|Closing the window|Reading player input|Deleting data", 2],
+  ["Why use delta time (time since the last frame)?", "To make the screen brighter|So movement is the same speed on fast and slow devices|To save the score|To change the language", 1],
+  ["What does the update step do?", "Changes the game state, like moving characters|Draws pixels on the screen|Plays the credits|Downloads the game", 0],
+  ["What does the render step do?", "Reads the keyboard|Calculates the score only|Closes the game|Draws the current game state on the screen", 3],
+  ["If a game runs at a very low frame rate, it will feel...", "Smooth|Louder|Choppy and laggy|Colder", 2],
+  ["What usually stops a game loop?", "Nothing, it never stops|A condition such as the player quitting|Pressing any key always|The screen colour", 1],
+  ["In the example, what is printed for frame 3?", "Frame 3 score 30|Frame 3 score 3|Frame 2 score 30|Frame 3 score 10", 0]]);
+L9("game-state", "Game Design", "Game State and Score", P("<b>Game state<\/b> is everything that describes the game right now: the score, lives, where each character is, and which screen you are on.") + P("Many games switch between a few <b>states<\/b> such as menu, playing, paused and game over. A <b>state machine<\/b> lists those states and the rules for moving between them.") + X("71", "state = \"menu\"\nfor event in [\"start\", \"win\", \"restart\"]:\n    if state == \"menu\" and event == \"start\": state = \"playing\"\n    elif state == \"playing\" and event == \"win\": state = \"game over\"\n    elif state == \"game over\" and event == \"restart\": state = \"menu\"\n    print(event, \"->\", state)") + UL(["Reset the score and lives when a new game starts.", "Check the state before acting, for example only allow a jump while on the ground.", "Save the high score to storage so it survives closing the game."]), [
+  ["What is game state?", "Only the graphics|The game name|All the information describing the game right now, like score and lives|The price", 2],
+  ["What is a state machine?", "A computer that only runs games|A way to move between a few states like menu, playing and game over by rules|A cheat code|A type of loop only", 1],
+  ["Which of these is a typical game state?", "Paused|Keyboard|Pixel|Battery", 0],
+  ["In the example, what state follows \"start\" from the menu?", "game over|menu|paused|playing", 3],
+  ["What should happen to the score when a new game starts?", "It doubles|It becomes negative|It is reset to zero|It stays forever", 2],
+  ["Why store lives in a variable?", "To make the screen blue|So the game can count how many chances are left|To draw sprites|To play sound", 1],
+  ["Where is a high score usually saved so it is not lost?", "In storage such as a file or database|In RAM only|On the monitor|In the mouse", 0],
+  ["What should you check before letting a player jump again?", "The battery|The brand of keyboard|The time of day|Whether they are on the ground", 3],
+  ["Which structure suits menu, playing, paused and game over?", "A comment|A single number only|A set of named states|A picture", 2],
+  ["What does the example print after \"win\"?", "win -> menu|win -> game over|win -> playing|win -> paused", 1]]);
+L9("game-math", "Game Design", "Game Math: Position and Speed", P("Games run on simple maths. A character has a <b>position<\/b> (x and y) and a <b>velocity<\/b> (how far it moves each frame, with a direction).") + X("71", "x, y = 0, 0\nvx, vy = 3, 4\nfor t in range(3):\n    x += vx\n    y += vy\nprint(\"Position:\", x, y)\nprint(\"Speed:\", (vx**2 + vy**2) ** 0.5)") + UL(["<b>Movement<\/b>: each frame, add velocity to position.", "<b>Gravity<\/b>: each frame, add a small downward amount to vertical velocity.", "<b>Collision<\/b>: check whether two shapes overlap, often with simple rectangles called <b>bounding boxes<\/b>.", "<b>Randomness<\/b>: random numbers choose spawn points or loot drops."]), [
+  ["What does a 2D position need?", "Only one number|A colour|A sound|An x and a y value", 3],
+  ["What is velocity?", "The colour of a sprite|The game title|How fast and in which direction something moves|The size of the screen", 2],
+  ["If x is 10 and vx is 3, what is x after one update (x += vx)?", "3|13|10|7", 1],
+  ["What is a collision?", "When two objects touch or overlap|When the game saves|When the score resets|When music plays", 0],
+  ["What does gravity usually do to vertical velocity each frame?", "Makes the screen bigger|Deletes the object|Plays music|Adds a downward amount", 3],
+  ["In the example, what is the final position?", "3 4|12 9|9 12|0 0", 2],
+  ["What is the speed of the velocity (3, 4)?", "7|5|12|1", 1],
+  ["What is a bounding box?", "A rectangle around an object used for simple collision checks|A game menu|A type of loop|A loading bar", 0],
+  ["A random number is useful in games for...", "Closing the game|Changing the language|Counting frames only|Spawn positions or loot drops", 3],
+  ["An object at x = 0 moves 5 each frame. Where is it after 4 frames?", "5|9|20|4", 2]]);
+L9("sec-basics", "Cybersecurity", "Security Basics", P("Cybersecurity is about protecting computers, networks and data from people who should not have access. Security people often use the <b>CIA triad<\/b>:") + UL(["<b>Confidentiality<\/b>: only the right people can see the data.", "<b>Integrity<\/b>: data stays accurate and is not changed without permission.", "<b>Availability<\/b>: systems and data can be used when needed."]) + H("Common threats") + UL(["<b>Phishing<\/b>: fake messages that trick you into giving up information.", "<b>Malware<\/b>: software designed to cause harm.", "<b>Social engineering<\/b>: tricking people instead of hacking machines."]) + H("Good habits") + UL(["Use strong, unique passwords and <b>two-factor authentication<\/b>.", "Keep software updated, because updates fix known holes.", "Follow <b>least privilege<\/b>: give people only the access they need."]), [
+  ["What does the C in the CIA triad stand for?", "Confidentiality|Computer|Code|Cloud", 0],
+  ["What does integrity mean in security?", "Data is always public|Data is deleted daily|Data is very large|Data stays accurate and is not changed without permission", 3],
+  ["What does availability mean?", "Data is hidden forever|Data is free|Systems and data can be used when needed|Data is very old", 2],
+  ["What is phishing?", "A fast internet connection|A fake message that tricks you into giving up information|A fishing game|A backup tool", 1],
+  ["What is malware?", "Software designed to cause harm|A type of keyboard|A free game|A web browser", 0],
+  ["What is two-factor authentication (2FA)?", "Logging in twice|Two passwords that are the same|Two accounts for one person|Using two different proofs of identity to log in", 3],
+  ["What is the principle of least privilege?", "Give everyone full access|Remove all passwords|Give people only the access they need|Share one account", 2],
+  ["Why keep software updated?", "Updates make the screen brighter|Updates fix known security holes|Updates delete files|Updates remove old photos", 1],
+  ["What is social engineering?", "Tricking people rather than hacking machines|Building social networks|Designing websites|Writing code in teams", 0],
+  ["You get an unexpected email asking you to click a link and enter your password. What should you do?", "Click it quickly|Forward it to everyone|Reply with your password|Do not click it, and check with the real company another way", 3]]);
+L9("sec-passwords", "Cybersecurity", "Passwords and Hashing", P("A strong password is <b>long<\/b>, <b>unique<\/b> for each site, and hard to guess. A <b>password manager<\/b> can create and remember them for you.") + P("Good websites never store your real password. They store a <b>hash<\/b>: a one-way fingerprint of the password. You cannot turn a hash back into the password, but the same input always gives the same hash.") + X("71", "import hashlib\nfor pw in [\"password\", \"Password\"]:\n    print(pw, hashlib.sha256(pw.encode()).hexdigest()[:16])") + P("Notice that changing one letter gives a completely different hash. Sites also add a random <b>salt<\/b> before hashing so that two users with the same password get different hashes."), [
+  ["Which password is strongest?", "password123|A long random passphrase with mixed characters|qwerty|Your birthday", 1],
+  ["What is hashing?", "A one-way function that turns data into a fixed-size fingerprint|A way to encrypt and later read data|A kind of virus|A password manager", 0],
+  ["Should websites store passwords as plain text?", "Yes, it is simpler|Only on weekends|Yes, if the site is small|No, they should store salted hashes", 3],
+  ["What is a salt?", "A spice|A second password|Random data added to a password before hashing|A type of firewall", 2],
+  ["In the example, do \"password\" and \"Password\" give the same hash?", "Yes|No, a tiny change gives a completely different hash|Only on Mondays|They are encrypted, not hashed", 1],
+  ["What is a password manager for?", "Storing strong unique passwords safely|Guessing passwords|Sending emails|Speeding up the internet", 0],
+  ["Why use a different password for every site?", "It is faster to type|Sites require it by law|It saves memory|If one site leaks, your other accounts stay safe", 3],
+  ["What is a brute-force attack?", "Breaking a computer with force|Sending a virus by email|Trying many passwords until one works|Updating software", 2],
+  ["Which adds the most protection to a login?", "A shorter password|Multi-factor authentication|Sharing the password|Writing it on the monitor", 1],
+  ["Can you get the original password back from its hash?", "No, hashing is designed to be one-way|Yes, easily|Yes, with a key|Only on the same day", 0]]);
+L9("sec-network", "Cybersecurity", "Networks and the Internet", P("Devices talk to each other over networks. Every device has an <b>IP address<\/b>, and <b>DNS<\/b> turns names like example.com into those numbers.") + UL(["A <b>router<\/b> sends data between networks.", "A <b>firewall<\/b> allows or blocks traffic using rules.", "A <b>port<\/b> is a numbered doorway for a service on a device.", "A <b>VPN<\/b> creates an encrypted connection over another network."]) + X("71", "ports = {80: \"HTTP\", 443: \"HTTPS\", 22: \"SSH\"}\nfor number, name in ports.items():\n    print(number, \"=\", name)") + P("HTTPS is HTTP with <b>encryption<\/b>. On unprotected public Wi-Fi, other people may be able to watch traffic that is not encrypted."), [
+  ["What is an IP address?", "A website colour|A type of virus|A number that identifies a device on a network|A password", 2],
+  ["What does DNS do?", "Stores your photos|Turns website names into IP addresses|Blocks all viruses|Speeds up your screen", 1],
+  ["What is a firewall?", "A filter that allows or blocks network traffic by rules|A wall made of fire|A type of cable|A game", 0],
+  ["Which port does HTTPS normally use?", "21|80|25|443", 3],
+  ["What does HTTPS add to HTTP?", "Colour|Speed only|Encryption|Advertisements", 2],
+  ["What is a VPN commonly used for?", "Playing music|Creating an encrypted connection over another network|Cleaning the keyboard|Making files smaller", 1],
+  ["What is a router?", "A device that sends data between networks|A type of keyboard|A cloud storage service|A browser", 0],
+  ["Which is a risk of public Wi-Fi without protection?", "It always breaks your phone|It deletes apps|It changes your name|Others may be able to watch unencrypted traffic", 3],
+  ["What is a port?", "A USB cable|A type of password|A numbered doorway for a service on a device|A website", 2],
+  ["In the example, which service is on port 22?", "HTTP|SSH|HTTPS|FTP", 1]]);
+L9("sec-web", "Cybersecurity", "Web Security", P("Web apps take input from strangers, so they must treat all input as untrusted. Two classic problems:") + UL(["<b>XSS<\/b> (cross-site scripting): an attacker gets their script to run inside another user's page.", "<b>SQL injection<\/b>: sneaking SQL commands into input so the database runs them."]) + P("The defence for XSS is to <b>escape<\/b> user input before showing it. For SQL injection, use <b>parameterised queries<\/b> (also called prepared statements).") + X("71", "import html\nuser_input = \"<script>alert(1)<\/script>\"\nprint(html.escape(user_input))") + UL(["Always validate input on the <b>server<\/b>, because browser checks can be bypassed.", "Keep secrets in environment variables, never in public code.", "Use the <b>HttpOnly<\/b> cookie flag so scripts cannot read session cookies."]), [
+  ["What is XSS (cross-site scripting)?", "A type of CSS|A slow network|A password rule|An attacker's script running inside a page other users see", 3],
+  ["How do you defend against XSS?", "Allow all input|Turn off the monitor|Escape or sanitise user input before showing it|Use shorter passwords", 2],
+  ["What is SQL injection?", "A way to speed up SQL|Sneaking SQL commands into input so the database runs them|A database backup|A type of join", 1],
+  ["What is the best defence against SQL injection?", "Parameterised queries (prepared statements)|Hiding the database name|Longer table names|Using more joins", 0],
+  ["What does html.escape do in the example?", "Deletes the text|Makes text bigger|Sends the text by email|Turns special characters like the angle brackets into safe text", 3],
+  ["Why should you validate input on the server?", "Servers are faster|Browsers cannot read text|Users can bypass browser checks|It is optional", 2],
+  ["What is CSRF (cross-site request forgery)?", "A CSS file format|Tricking a logged-in user into sending an unwanted request|A type of cable|A password manager", 1],
+  ["Which cookie flag stops JavaScript from reading a cookie?", "HttpOnly|Colorful|Public|Fast", 0],
+  ["Where should secret keys and passwords be stored?", "In the HTML source|In a public GitHub file|In a code comment|In environment variables or a secrets manager", 3],
+  ["What does the HTTPS lock icon tell you?", "The site is always honest and safe|The site is fast|The connection is encrypted|The site has no ads", 2]]);
+L9("linux-shell", "Bash", "Linux Shell Basics", P("The <b>shell<\/b> is a text window where you type commands. Servers and cloud machines are mostly controlled this way, so it is a key skill for security and DevOps.") + X("46", "name=\"Ada\"\necho \"Hello $name\"\nfor i in 1 2 3; do echo \"Number $i\"; done\nprintf \"b\\na\\nc\\n\" | sort") + UL(["<code>echo<\/code> prints text, <code>pwd<\/code> shows the current folder, <code>ls<\/code> lists files.", "<code>cd<\/code> changes folder, <code>mkdir<\/code> makes a folder, <code>rm<\/code> deletes files.", "The pipe symbol sends the output of one command into the next.", "<code>chmod<\/code> changes file permissions, and <code>sudo<\/code> runs a command with administrator rights."]), [
+  ["Which command prints text?", "echo|show|speak|say", 0],
+  ["What does ls do?", "Deletes files|Shows the time|Opens a browser|Lists files and folders", 3],
+  ["What does cd do?", "Copies a file|Shows the date|Changes the current folder|Deletes a folder", 2],
+  ["What does pwd print?", "Your password|The current folder path|The power state|A random word", 1],
+  ["Which command makes a new folder?", "mkdir|newdir|folder|mk", 0],
+  ["What does rm do?", "Renames files|Reads files|Runs programs|Removes (deletes) files", 3],
+  ["What does the pipe symbol do between two commands?", "Deletes the first|Joins file names|Sends the output of one into the next|Closes the shell", 2],
+  ["What does sudo do?", "Shuts down the computer|Runs a command with administrator rights|Searches the web|Sorts a list", 1],
+  ["What does chmod change?", "File permissions|File colour|File size|File language", 0],
+  ["In the example, in what order does sort print the lines b, a, c?", "b, a, c|c, b, a|Only a|a, b, c", 3]]);
+L9("devops-basics", "DevOps", "DevOps Basics", P("<b>DevOps<\/b> brings developers (who write code) and operations (who run it) together, so software can be released quickly and safely.") + UL(["<b>CI<\/b> (Continuous Integration): every change is merged and tested automatically.", "<b>CD<\/b> (Continuous Delivery or Deployment): tested changes are released automatically.", "A <b>pipeline<\/b> is the chain of automated steps: build, test, deploy.", "<b>Monitoring<\/b> watches live systems so problems are noticed early.", "<b>Infrastructure as code<\/b> describes servers and setup in files you can version."]) + P("Small, frequent releases are easier to test and easier to <b>roll back<\/b> (return to the last working version) if something goes wrong."), [
+  ["What is DevOps?", "A programming language|A culture and practices that bring development and operations together|A type of server|A database", 1],
+  ["What does CI stand for?", "Continuous Integration|Code Internet|Computer Instructions|Central Install", 0],
+  ["What does CD often stand for?", "Code Debugging|Cloud Disk|Computer Design|Continuous Delivery or Deployment", 3],
+  ["What is a pipeline?", "A water pipe|A cable|Automated steps that build, test and deploy code|A type of loop only", 2],
+  ["Why automate testing in a pipeline?", "To make code longer|To catch problems quickly on every change|To avoid writing code|To hide bugs", 1],
+  ["What is monitoring for?", "Watching systems to spot problems early|Choosing colours|Writing documentation|Printing logs on paper only", 0],
+  ["What is infrastructure as code?", "Writing code on servers by hand|A type of cable|A game engine|Describing servers and setup in files that can be versioned", 3],
+  ["What is a rollback?", "Deleting the app|Rolling a dice|Returning to an earlier working version|Adding features", 2],
+  ["What does deploy mean?", "Delete software|Release software so people can use it|Draw a diagram|Buy a server", 1],
+  ["Why use small, frequent releases?", "Problems are easier to find and fix|They use more electricity|They avoid testing|They remove the need for monitoring", 0]]);
+L9("git-basics", "DevOps", "Git Basics", P("<b>Git<\/b> is a version control system. It records snapshots of your project so you can go back, compare, and work with other people without overwriting each other.") + Y("git clone <url>      # copy a repository\ngit status           # what changed?\ngit add file.txt     # stage a change\ngit commit -m \"Fix\"  # save a snapshot\ngit branch idea      # make a branch\ngit push             # upload commits\ngit pull             # get new commits") + UL(["A <b>branch<\/b> is a separate line of work you can merge later.", "A <b>merge conflict<\/b> happens when Git cannot combine two changes automatically, and a person must decide.", "A <b>pull request<\/b> asks teammates to review and merge your changes."]), [
+  ["What is Git?", "A database|A browser|A version control system|A programming language", 2],
+  ["What does git commit do?", "Deletes the project|Saves a snapshot of your changes|Opens the website|Sends an email", 1],
+  ["What is a branch?", "A separate line of work that can be merged later|A kind of cable|A tree|A bug", 0],
+  ["What does git clone do?", "Deletes a branch|Starts a game|Sorts files|Copies a repository to your computer", 3],
+  ["What does git add do?", "Deletes files|Pushes to the cloud|Stages changes to include in the next commit|Creates a branch", 2],
+  ["What does git push do?", "Downloads new code|Uploads your commits to a remote repository|Deletes your commits|Creates a file", 1],
+  ["What does git pull do?", "Fetches and merges changes from the remote|Pushes code|Removes a branch|Shows history only", 0],
+  ["What is a merge conflict?", "When the internet is down|When two people have the same name|A broken keyboard|When Git cannot combine changes automatically", 3],
+  ["What does git status show?", "The weather|The server speed|Which files are changed or staged|Your password", 2],
+  ["What is a pull request?", "A request for a password|A request to review and merge your changes|A download link|A type of bug", 1]]);
+L9("docker-basics", "DevOps", "Docker and Containers", P("A <b>container<\/b> packages an app together with everything it needs, so it runs the same way on your laptop, a test server or the cloud.") + UL(["An <b>image<\/b> is a read-only template. A container is a running copy of an image.", "A <b>Dockerfile<\/b> lists the steps to build an image.", "Containers share the host operating system, so they are lighter than virtual machines.", "Data inside a container is lost when it is deleted unless you use a <b>volume<\/b>."]) + Y("docker build -t myapp .      # build an image\ndocker run -p 8080:80 myapp   # start a container\ndocker ps                     # list running containers") + P("In <code>8080:80<\/code>, port 8080 on your computer is connected to port 80 inside the container."), [
+  ["What is a container?", "A plastic box|A type of database|A browser tab|A lightweight, packaged environment that runs an app", 3],
+  ["What is a Docker image?", "A photo|A game save|A read-only template used to create containers|A log file", 2],
+  ["Which file describes how to build an image?", "README|Dockerfile|index.html|notes.txt", 1],
+  ["What is the main benefit of containers?", "The app runs the same way on different machines|They make code shorter|They remove the need for servers|They are always free", 0],
+  ["What does docker run do?", "Deletes an image|Builds a database|Opens a website|Starts a container from an image", 3],
+  ["How do containers differ from virtual machines?", "They are heavier|They need no software|They share the host operating system and are lighter|They only run games", 2],
+  ["What is Docker Hub?", "A coding contest|A place to share and download images|A type of server rack|A browser", 1],
+  ["What does docker ps list?", "Running containers|Printed pages|Passwords|Photos", 0],
+  ["What happens to data inside a container when it is deleted?", "It is saved forever|It moves to the cloud automatically|It becomes an image|It is lost unless stored in a volume", 3],
+  ["What does a port mapping like 8080:80 do?", "Deletes port 80|Opens 8080 ports|Connects a port on your computer to a port in the container|Changes the IP address", 2]]);
+L9("cloud-basics", "DevOps", "Cloud Basics", P("<b>Cloud computing<\/b> means renting computers and services over the internet instead of buying and running your own.") + UL(["<b>IaaS<\/b> (Infrastructure as a Service): rent virtual servers and storage.", "<b>PaaS<\/b> (Platform as a Service): run your code on a platform that manages the servers.", "<b>SaaS<\/b> (Software as a Service): use software online, like email or documents.", "<b>Serverless<\/b>: run small pieces of code without managing servers yourself."]) + UL(["<b>Scaling<\/b> means adding or removing resources to match demand.", "A <b>region<\/b> is a geographic area with cloud data centres. Using several regions or zones helps you stay online if one fails.", "<b>Object storage<\/b> holds files like images and backups.", "Most cloud services are <b>pay-as-you-go<\/b>: you pay for what you use."]), [
+  ["What is cloud computing?", "Using computers and services over the internet|Computers made of clouds|A weather app|A type of keyboard", 0],
+  ["What does IaaS stand for?", "Internet as a Site|Input as a Setting|Internal app and System|Infrastructure as a Service", 3],
+  ["What does PaaS give you?", "A phone|A cable|A platform to run your code without managing servers|A printer", 2],
+  ["What does SaaS mean?", "A hard drive|Software you use online as a service, like email|A programming language|A cable", 1],
+  ["What is scaling?", "Adding or removing resources to match demand|Weighing servers|Making text bigger|Drawing charts", 0],
+  ["What is a cloud region?", "A colour|A type of file|A keyboard layout|A geographic area with cloud data centres", 3],
+  ["What is object storage used for?", "Running code only|Sending email|Storing files like images and backups|Drawing graphs", 2],
+  ["Why might you use multiple regions or zones?", "To make bills bigger|To stay online if one location fails|To make the app slower|To avoid backups", 1],
+  ["What does pay-as-you-go mean?", "You pay for what you use|You pay once forever|It is free|You pay for nothing", 0],
+  ["What is serverless?", "Computers without power|No internet needed|No code at all|Running code without managing the servers yourself", 3]]);
+L9("ai-basics", "AI and ML", "What Is AI?", P("<b>Artificial intelligence (AI)<\/b> is software that does tasks that normally need human thinking, like understanding speech, spotting objects in photos or suggesting a video you might like.") + P("<b>Machine learning (ML)<\/b> is a way of building AI: instead of writing every rule by hand, you show the computer lots of examples and it <b>learns patterns<\/b>. The result of that training is called a <b>model<\/b>.") + P("Here is a hand-written rule, not machine learning. A learning system would find the pattern from examples instead:") + X("71", "def is_spam(text):\n    return \"free money\" in text.lower()\nprint(is_spam(\"Get FREE MONEY now\"))\nprint(is_spam(\"Lunch at noon?\"))") + P("<b>Deep learning<\/b> uses many-layered <b>neural networks<\/b>, loosely inspired by the brain. AI can still be wrong, so important results should always be checked."), [
+  ["What is artificial intelligence?", "A robot body|Computers doing tasks that usually need human thinking|A type of keyboard|A video game", 1],
+  ["What is machine learning?", "Computers learning patterns from data|Typing faster|Copying files|Fixing hardware", 0],
+  ["In the example, is_spam follows...", "Learned patterns|Random guesses|Deep learning|Hand-written rules", 3],
+  ["Which is an example of AI in daily life?", "A paper map|A light switch|Spam filtering or recommendations|A pencil", 2],
+  ["What is a model?", "A toy|The result of training, used to make predictions|A type of cable|A website", 1],
+  ["What is training?", "Showing a model data so it can learn patterns|Running a marathon|Printing the data|Turning the computer off", 0],
+  ["What is deep learning?", "Learning very slowly|Studying underwater|Reading deep text only|Machine learning with many-layered neural networks", 3],
+  ["What are neural networks loosely inspired by?", "The weather|The internet cables|The structure of the brain|Calendars", 2],
+  ["What does a recommendation system do?", "Deletes old files|Suggests things you might like from past behaviour|Fixes bugs|Prints receipts", 1],
+  ["Can AI make mistakes?", "Yes, so its output should be checked|No, never|Only on Mondays|Only when offline", 0]]);
+L9("ml-data", "AI and ML", "Data for Machine Learning", P("A model is only as good as the data it learns from. Key words:") + UL(["<b>Features<\/b>: the input measurements (for example house size and number of rooms).", "<b>Label<\/b>: the correct answer to predict (for example the price).", "<b>Training set<\/b>: data the model learns from.", "<b>Test set<\/b>: data kept back to check the model on examples it has never seen."]) + X("71", "data = list(range(1, 11))\ntrain = data[:8]\ntest = data[8:]\nprint(\"train:\", train)\nprint(\"test:\", test)") + P("If a model memorises the training data but fails on new data, that is <b>overfitting<\/b>. Gaps, mistakes and <b>bias<\/b> in the data lead to wrong or unfair predictions, so data is cleaned first."), [
+  ["What is a feature?", "The final answer|A colour|An input measurement the model learns from|A bug", 2],
+  ["What is a label?", "An input column|The correct answer the model should predict|A file name|A password", 1],
+  ["Why split data into training and test sets?", "To check the model on data it has not seen|To make the file smaller|To delete duplicates|To change labels", 0],
+  ["In the example, how many items are in the test set?", "8|10|1|2", 3],
+  ["What is overfitting?", "The model is too small|The model runs too fast|The model memorises training data and fails on new data|Data is too clean", 2],
+  ["What can biased training data cause?", "Faster training|Unfair or wrong predictions|Smaller files|Better colours", 1],
+  ["Why clean data before training?", "Mistakes and gaps can mislead the model|It makes files bigger|It removes labels|It is not needed", 0],
+  ["What does more good data usually help with?", "Typing faster|Printing|Choosing colours|Learning more reliable patterns", 3],
+  ["What is a missing value?", "A lost password|A deleted model|An empty or unknown entry in the data|A red cell", 2],
+  ["Which data should the model never see during training?", "The training set|The test set|The features|The labels", 1]]);
+L9("ml-models", "AI and ML", "Models: Predicting and Classifying", P("Two big kinds of problem:") + UL(["<b>Regression<\/b>: predict a number, like a price or a temperature.", "<b>Classification<\/b>: choose a category, like spam or not spam."]) + P("Here is the idea of a very simple regression: the more hours studied, the higher the score. We find how much the score rises per hour (the <b>slope<\/b>) and use it to predict.") + X("71", "hours = [1, 2, 3, 4]\nscores = [52, 58, 64, 70]\nslope = (scores[-1] - scores[0]) / (hours[-1] - hours[0])\nprint(\"slope:\", slope)\nprint(\"predict 5 hours:\", scores[0] + slope * (5 - hours[0]))") + UL(["<b>Accuracy<\/b> measures how often predictions are correct.", "<b>Loss<\/b> is a number showing how wrong the predictions are, and training tries to make it smaller.", "<b>Underfitting<\/b> means the model is too simple to learn the pattern.", "A <b>decision tree<\/b> asks a series of yes/no questions. <b>k-nearest neighbours<\/b> looks at the closest examples."]), [
+  ["What is regression?", "Choosing a category|Sorting files|Deleting rows|Predicting a number, like a price", 3],
+  ["What is classification?", "Predicting a price only|Drawing a chart|Choosing a category, like spam or not spam|Joining tables", 2],
+  ["In the example, what is the slope?", "18.0|6.0|3.0|52.0", 1],
+  ["In the example, what does it predict for 5 hours?", "76.0|70.0|64.0|82.0", 0],
+  ["What does accuracy measure?", "How fast the model is|File size|Number of features|How often predictions are correct", 3],
+  ["What is k-nearest neighbours roughly doing?", "Picking at random|Counting letters|Looking at the closest examples to decide|Sorting alphabetically", 2],
+  ["What is underfitting?", "The model memorised everything|The model is too simple to learn the pattern|The data has labels|The test set is large", 1],
+  ["What is loss in training?", "A number showing how wrong the predictions are|A lost file|A deleted model|A bug report", 0],
+  ["What is a decision tree?", "A family tree|A folder structure|A drawing tool|A model that asks a series of yes/no questions", 3],
+  ["Why compare several models?", "To use more electricity|To avoid testing|To pick the one that works best on test data|To make the data bigger", 2]]);
+L9("ai-prompting", "AI and ML", "Prompting and Language Models", P("A <b>large language model (LLM)<\/b> is an AI trained on huge amounts of text to predict and generate language. You talk to it with a <b>prompt<\/b>: the question or instructions you give it.") + UL(["Be <b>clear<\/b> and give <b>context<\/b>: who the answer is for and what format you want.", "Add an <b>example<\/b> to show the style you want.", "Models can <b>hallucinate<\/b>: state false things confidently. Check important facts in reliable sources.", "Do not paste passwords or private personal data into a chatbot."]) + X("71", "topic = \"loops\"\nprompt = f\"Explain {topic} to a beginner in 3 sentences.\"\nprint(prompt)") + P("The text is split into small pieces called <b>tokens<\/b>. Because the model works with probabilities, the same prompt can give different answers each time."), [
+  ["What is a large language model (LLM)?", "An AI trained on lots of text to predict and generate language|A big keyboard|A database|A game engine", 0],
+  ["What is a prompt?", "A fast computer|A password|A bug|The instructions or question you give the AI", 3],
+  ["What helps a prompt give better answers?", "Being vague|Using only one word|Being clear and giving context and examples|Using capital letters only", 2],
+  ["What is a hallucination?", "A dream|When AI states something false as if it were true|A bug in hardware|A slow reply", 1],
+  ["What should you do with AI answers on important facts?", "Check them against reliable sources|Trust them completely|Never read them|Delete them", 0],
+  ["What is a token?", "A coin|A password|A file|A small piece of text the model processes", 3],
+  ["In the example, what is printed?", "Explain topic to a beginner in 3 sentences.|loops|Explain loops to a beginner in 3 sentences.|An error", 2],
+  ["What is a good habit when using an AI chatbot?", "Share everything|Do not share passwords or private personal data|Share your bank details|Share all your files", 1],
+  ["What does giving an example in a prompt do?", "Shows the format or style you want|Makes the model slower|Deletes the answer|Turns off the model", 0],
+  ["Why might the same prompt give different answers?", "The computer is tired|Prompts expire|Colours change|Responses can vary because the model uses probabilities", 3]]);
+L9("da-basics", "Data Analysis", "Data Analysis Basics", P("A <b>data analyst<\/b> turns data into insights that help people make decisions. Data usually sits in a table: each <b>row<\/b> is one record and each <b>column<\/b> is one field.") + UL(["<b>Categorical<\/b> data are labels, like colour or city.", "<b>Numerical<\/b> data are numbers you can calculate with, like price or temperature."]) + P("Three ways to describe the \"typical\" value: the <b>mean<\/b> (sum divided by count), the <b>median<\/b> (middle value when sorted) and the <b>mode<\/b> (most frequent value).") + X("71", "import statistics\nsales = [10, 12, 12, 15, 40]\nprint(\"mean:\", statistics.mean(sales))\nprint(\"median:\", statistics.median(sales))\nprint(\"mode:\", statistics.mode(sales))") + P("The single big value (40) pulls the mean up, but the median stays at 12. That is why analysts look at more than one number."), [
+  ["What does a data analyst do?", "Builds hardware|Turns data into insights that help decisions|Writes games only|Repairs cables", 1],
+  ["What is the mean?", "The average: sum divided by count|The middle value|The most common value|The largest value", 0],
+  ["What is the median?", "The average|The most common value|The smallest value|The middle value when sorted", 3],
+  ["What is the mode?", "The average|The middle value|The most frequent value|The range", 2],
+  ["In the example, what is the median of 10, 12, 12, 15 and 40?", "17.8|12|15|40", 1],
+  ["In the example, why is the mean larger than the median?", "The value 40 pulls the average up|The data is sorted wrongly|The mode is bigger|The mean is always larger", 0],
+  ["What is a dataset?", "A single number|A chart|A formula|A collection of data organised for analysis", 3],
+  ["In a table, what are rows and columns?", "Rows are fields, columns are records|They are the same|Rows are records, columns are fields|Columns are colours", 2],
+  ["Which is categorical data?", "Height in cm|Colour|Price|Age in years", 1],
+  ["Which is numerical data?", "Temperature|City name|Colour|Country", 0]]);
+L9("da-clean", "Data Analysis", "Cleaning Data", P("Real data is messy. Analysts often spend more time <b>cleaning<\/b> data than analysing it, because mistakes and gaps lead to wrong conclusions.") + UL(["<b>Missing values<\/b>: empty entries. Fill them sensibly or remove those rows.", "<b>Duplicates<\/b>: the same record more than once.", "<b>Outliers<\/b>: values far from the rest. Check whether they are real or mistakes.", "<b>Inconsistent formats<\/b>: dates, units or spellings that differ, like \"London\" and \"Londno\"."]) + X("71", "rows = [3, None, 5, 5, 8]\nclean = [r for r in rows if r is not None]\nunique = sorted(set(clean))\nprint(clean)\nprint(unique)") + P("Always keep a copy of the <b>raw data<\/b> so you can check or redo your cleaning."), [
+  ["Why clean data before analysing it?", "It only makes charts prettier|It is always optional|Errors and gaps can give wrong conclusions|It deletes useful data", 2],
+  ["What is a duplicate record?", "A copy of a chart|The same entry appearing more than once|A backup|A file name", 1],
+  ["What is an outlier?", "A value far from the others|The average|A blank cell|A label", 0],
+  ["In the example, how many values remain after removing None?", "5|3|2|4", 3],
+  ["What does set() do in the example?", "Sorts only|Adds None|Removes duplicates|Deletes the list", 2],
+  ["Which is one way to handle a missing value?", "Ignore it always|Fill it with a sensible value or remove the row|Turn it into a chart|Rename it", 1],
+  ["Why check units and formats such as dates?", "Mixed formats cause mistakes|They make files larger|Units are always correct|It has no effect", 0],
+  ["What is data validation?", "Making data public|Copying data|Printing data|Checking data follows expected rules", 3],
+  ["Should you keep a copy of the raw data?", "No, delete it|Only on Fridays|Yes, so you can check or redo your cleaning|Only for charts", 2],
+  ["What does a typo like Londno in a city column cause?", "Nothing|It is counted as a different city|A faster report|A better chart", 1]]);
+L9("da-stats", "Data Analysis", "Statistics Basics", P("Statistics helps you describe data and decide how much to trust it.") + X("71", "import statistics\ndata = [2, 4, 4, 4, 5, 5, 7, 9]\nprint(\"mean:\", statistics.mean(data))\nprint(\"spread (pstdev):\", statistics.pstdev(data))") + UL(["<b>Standard deviation<\/b> measures how spread out the values are around the mean.", "<b>Correlation<\/b> shows how two variables move together. But correlation does not mean <b>causation<\/b>.", "A <b>population<\/b> is the whole group you care about. A <b>sample<\/b> is a smaller part of it.", "A <b>random<\/b> and <b>larger<\/b> sample usually gives more reliable results."]), [
+  ["What does standard deviation measure?", "The largest value|The count|The colour|How spread out the values are", 3],
+  ["In the example, what is the mean?", "4|6|5|9", 2],
+  ["In the example, what is the spread (population standard deviation)?", "1.0|2.0|3.0|4.0", 1],
+  ["What is correlation?", "How two variables move together|A type of chart|A missing value|A file format", 0],
+  ["Correlation does not mean...", "Data|Numbers|Charts|Causation", 3],
+  ["What is a sample?", "The whole population|A chart|A smaller group taken from a bigger population|An error", 2],
+  ["Why use a random sample?", "It is faster to type|It is more likely to represent the whole group|It removes outliers|It makes the mean bigger", 1],
+  ["What is a population in statistics?", "The whole group you want to learn about|A city|A small sample|A table", 0],
+  ["What does a larger sample usually give?", "Worse results|No change|Only outliers|More reliable results", 3],
+  ["What is a percentage?", "A number out of 10|A decimal only|A number out of 100|A chart type", 2]]);
+L9("da-charts", "Data Analysis", "Charts and Storytelling", P("A good chart makes a pattern obvious. Pick the chart to match the question:") + UL(["<b>Line chart<\/b>: change over time.", "<b>Bar chart<\/b>: compare amounts between categories.", "<b>Pie chart<\/b>: parts of a whole (only a few slices).", "<b>Scatter plot<\/b>: the relationship between two numbers.", "<b>Histogram<\/b>: how values are spread across bins."]) + UL(["Add a clear <b>title<\/b> and label the <b>axes<\/b>.", "Be honest: starting the y-axis far from zero can exaggerate differences.", "Avoid clutter such as too many colours and 3D effects.", "Design for your <b>audience<\/b> and give one clear message. That is <b>data storytelling<\/b>."]), [
+  ["Which chart best shows change over time?", "Line chart|Pie chart|Scatter plot only|A table of colours", 0],
+  ["Which chart compares amounts between categories?", "Map|Clock|Timeline only|Bar chart", 3],
+  ["Which chart shows parts of a whole?", "Line chart|Scatter plot|Pie chart (for a few parts)|Histogram", 2],
+  ["Which chart shows the relationship between two numbers?", "Pie chart|Scatter plot|Bar chart|Table", 1],
+  ["What is a histogram?", "A chart of how values are distributed in bins|A list of names|A map|A pie", 0],
+  ["Why label axes and add a title?", "To fill space|To add colour|It is not needed|So viewers understand what they see", 3],
+  ["What is a misleading chart trick?", "Adding a title|Using clear labels|Starting the y-axis far from zero to exaggerate differences|Showing the source", 2],
+  ["What is data storytelling?", "Telling fairy tales|Explaining insights with data, visuals and a clear message|Writing code only|Deleting data", 1],
+  ["Too many colours and 3D effects usually...", "Make charts harder to read|Make them clearer|Improve accuracy|Reduce file size", 0],
+  ["Who should you design your chart for?", "Yourself only|The computer|Nobody|Your audience", 3]]);
+L9("qa-basics", "Software Testing", "Testing Basics", P("<b>Software testing<\/b> checks that software works as expected and finds <b>bugs<\/b> (defects) before users do. The earlier a bug is found, the cheaper it is to fix.") + UL(["<b>Unit testing<\/b>: test a small piece of code, like one function.", "<b>Integration testing<\/b>: check that parts work together.", "<b>Regression testing<\/b>: re-test after changes to make sure old features still work.", "<b>Acceptance testing<\/b>: check the software meets the needs of the users."]) + UL(["<b>Manual testing<\/b>: a person tests by hand.", "<b>Automated testing<\/b>: scripts or tools run the tests.", "A <b>test environment<\/b> is a safe setup that copies how the software will really run."]), [
+  ["What is software testing?", "Writing new features|Checking that software works as expected and finding bugs|Selling software|Deleting code", 1],
+  ["What is a bug?", "A defect in the software|A feature|A keyboard|A test tool", 0],
+  ["What is unit testing?", "Testing the whole company|Testing the screen|Testing speed only|Testing a small piece of code, like one function", 3],
+  ["What is integration testing?", "Testing one line|Testing colours|Checking that parts work together|Testing the manual", 2],
+  ["What is regression testing?", "Testing a new feature only|Re-testing to make sure old features still work after changes|Testing hardware|Testing backups", 1],
+  ["What is manual testing?", "A person tests the software by hand|A robot tests it|Tests run on a schedule|There is no testing", 0],
+  ["What is automated testing?", "Tests done by hand|No tests|Only design reviews|Tests run by scripts or tools", 3],
+  ["What is acceptance testing?", "Checking the code style|Checking server speed only|Checking the software meets the needs of the users|Checking spelling", 2],
+  ["Why test early?", "Tests are optional|Bugs are cheaper and easier to fix early|Bugs fix themselves|Early tests are shorter", 1],
+  ["What is a test environment?", "A safe setup that copies how the software will run|A classroom|A code editor|A spreadsheet", 0]]);
+L9("qa-cases", "Software Testing", "Test Cases and Edge Cases", P("A <b>test case<\/b> describes the steps, the input data and the <b>expected result<\/b> for one behaviour. Good testers also try <b>edge cases<\/b>: unusual or extreme inputs such as zero, an empty field or a very long text.") + P("<b>Boundary value testing<\/b> checks the values at and around the limits, because bugs love boundaries. A function that accepts adults (18 and over) should be tested with 17, 18 and 19:") + X("71", "def is_adult(age):\n    return age >= 18\nfor age in [17, 18, 19]:\n    print(age, is_adult(age))") + UL(["A <b>negative test<\/b> checks that invalid input is handled safely.", "<b>Test coverage<\/b> is how much of the code or features your tests exercise."]), [
+  ["What is a test case?", "A suitcase|A bug report|Steps and expected result used to check one behaviour|A code comment", 2],
+  ["What is an edge case?", "The average case|An unusual or extreme input, like zero or an empty list|A pretty case|A final report", 1],
+  ["What is boundary value testing?", "Testing values at and around the limits|Testing random values|Testing colours|Testing speed", 0],
+  ["In the example, which age is the boundary for adults?", "17|19|20|18", 3],
+  ["For an age field accepting 18 to 65, which values test the boundaries?", "1, 2 and 3|100 and 200|17, 18, 65 and 66|18 only", 2],
+  ["What is a negative test?", "A test that failed|Checking the software handles invalid input safely|A test with a minus sign|Removing tests", 1],
+  ["What should a test case include?", "Steps, input data and the expected result|Only the title|A joke|The date only", 0],
+  ["In the example, what is printed for 17?", "17 True|18 False|An error|17 False", 3],
+  ["Why test with empty input?", "Empty input is never used|It makes tests faster|Users may leave fields empty and the app should cope|It is not a real case", 2],
+  ["What is test coverage?", "The price of tests|How much of the code or features your tests exercise|The number of testers|The test colour", 1]]);
+L9("qa-bugs", "Software Testing", "Bug Reports", P("A good <b>bug report<\/b> lets a developer understand and fix a problem quickly.") + Y("Title: Checkout button does nothing on phone\nSteps to reproduce:\n 1. Add any item to the cart\n 2. Open the cart on a phone\n 3. Tap Checkout\nExpected: the payment page opens\nActual: nothing happens\nEnvironment: Android 14, Chrome, app version 2.3\nSeverity: High    Priority: High") + UL(["<b>Reproduce<\/b> means making the bug happen again by following steps.", "<b>Severity<\/b> is how serious the impact is (a crash that loses data is high).", "<b>Priority<\/b> is how soon it should be fixed.", "Include the <b>environment<\/b> (device, browser, version) and add screenshots or logs.", "Typical life of a bug: new, assigned, fixed, verified, closed."]), [
+  ["What makes a good bug report?", "Just the words it is broken|Only a screenshot with no text|A long story with no details|Clear steps to reproduce, with expected and actual results", 3],
+  ["What does reproduce mean?", "Fix the bug|Delete the bug|Make the bug happen again by following steps|Copy the code", 2],
+  ["What is severity?", "How old the bug is|How serious the impact of the bug is|The bug name|The tester name", 1],
+  ["What is priority?", "How soon the bug should be fixed|Who found it|The file size|The app colour", 0],
+  ["A crash that loses user data is usually...", "Low severity|Not a bug|A feature|High severity", 3],
+  ["A small typo on a rarely used page is usually...", "Critical|Blocking the release|Low severity|A security issue", 2],
+  ["Why include the environment (device, browser, version)?", "It fills space|Some bugs only appear in certain setups|It is the law|It makes the bug smaller", 1],
+  ["What is the usual order of a bug lifecycle?", "New, assigned, fixed, verified, closed|Closed, new, fixed, assigned|Fixed, new, closed, verified|Assigned, closed, new, fixed", 0],
+  ["What should a bug title be?", "Very long|Angry|Empty|Short and specific", 3],
+  ["Why add screenshots or logs?", "They slow the team|They hide the problem|They help developers see and understand the problem|They are never useful", 2]]);
+L9("qa-unit", "Software Testing", "Unit Tests in Python", P("A <b>unit test<\/b> is a small piece of code that checks another piece of code works. In Python the simplest tool is <code>assert<\/code>: it does nothing if the condition is true, and raises an error if it is false.") + X("71", "def add(a, b):\n    return a + b\nassert add(2, 3) == 5\nassert add(-1, 1) == 0\nprint(\"All tests passed\")") + UL(["Good unit tests are <b>small, fast<\/b> and check <b>one thing<\/b>.", "Give a known input and check the expected output.", "Run tests often, for example on every code change, and before refactoring.", "A <b>mock<\/b> is a fake object that stands in for something real, like a database, during a test.", "Python also has the <code>unittest<\/code> module and the popular <code>pytest<\/code> tool."]), [
+  ["What is a unit test?", "Code that checks a small piece of code works|A test with units like centimetres|A bug report|A user survey", 0],
+  ["What does assert do?", "Prints text|Deletes code|Starts a loop|Raises an error if a condition is false", 3],
+  ["In the example, what is printed?", "An error|Nothing|All tests passed|add", 2],
+  ["What happens if an assert fails?", "The program prints Passed|An AssertionError is raised|Nothing happens|The computer restarts", 1],
+  ["What should a test usually check?", "A known input gives the expected output|Random output|The colour of the screen|The weather", 0],
+  ["Why write tests before refactoring?", "To make code slower|To remove features|To avoid reading code|To check behaviour stays the same", 3],
+  ["What is a good unit test?", "Huge and slow|Random|Small, fast and checks one thing|Depends on other tests", 2],
+  ["Which Python module is commonly used for unit tests?", "random|unittest|turtle|time", 1],
+  ["What is a mock?", "A fake object that stands in for a real one in a test|A real database|A bug|A test report", 0],
+  ["When should tests run?", "Never|Once a year|Only before retirement|Often, such as on every code change", 3]]);
+
+const CAREERS = { 'Web Developer': ['html-basics', 'html-forms', 'html-semantic', 'css-basics', 'css-layout', 'css-adv', 'js-variables', 'js-functions', 'js-objects', 'js-drills', 'js-async', 'php-basics', 'php-functions', 'php-arrays', 'php-drills', 'php-web', 'ts-basics'], 'Backend Developer': ['python-basics', 'python-functions', 'python-collections', 'python-drills', 'python-oop', 'sql-basics', 'sql-joins', 'sql-design', 'sql-sub', 'java-basics', 'java-methods', 'java-classes', 'java-drills', 'java-oop2', 'go-basics', 'go-functions', 'go-structs', 'go-drills', 'go-conc', 'ruby-basics', 'ruby-functions', 'ruby-classes', 'ruby-drills', 'ruby-adv', 'csharp-basics', 'csharp-functions', 'csharp-classes', 'csharp-drills', 'csharp-async'], 'Data Engineer': ['python-basics', 'python-functions', 'python-collections', 'python-drills', 'python-oop', 'sql-basics', 'sql-joins', 'sql-design', 'sql-sub', 'r-basics'], 'Mobile Developer': ['java-basics', 'java-methods', 'java-classes', 'java-drills', 'java-oop2', 'kotlin-basics', 'kotlin-functions', 'kotlin-classes', 'kotlin-drills', 'kotlin-adv', 'swift-basics', 'swift-functions', 'swift-structs', 'swift-drills', 'swift-adv', 'dart-basics', 'dart-functions', 'dart-classes', 'dart-drills', 'dart-async', 'js-variables', 'js-functions', 'js-objects', 'js-drills', 'js-async'], 'Systems Programmer': ['c-basics', 'c-functions', 'c-arrays', 'c-drills', 'c-memory', 'cpp-basics', 'cpp-functions', 'cpp-classes', 'cpp-drills', 'cpp-stl', 'rust-basics', 'rust-functions', 'rust-structs', 'rust-drills', 'rust-own', 'java-basics', 'python-basics', 'lua-basics'], 'Game Developer': ['game-design', 'game-loop', 'game-state', 'game-math', 'lua-basics', 'csharp-basics', 'csharp-functions', 'csharp-classes'], 'Cybersecurity Analyst': ['sec-basics', 'sec-passwords', 'sec-network', 'linux-shell', 'sec-web', 'sql-basics', 'python-basics'], 'AI and ML Engineer': ['ai-basics', 'python-basics', 'python-collections', 'ml-data', 'ml-models', 'ai-prompting'], 'DevOps and Cloud Engineer': ['devops-basics', 'linux-shell', 'git-basics', 'docker-basics', 'cloud-basics', 'python-basics', 'go-basics'], 'Data Analyst': ['da-basics', 'sql-basics', 'sql-joins', 'da-clean', 'python-basics', 'da-stats', 'da-charts', 'r-basics'], 'QA Engineer': ['qa-basics', 'qa-cases', 'qa-bugs', 'python-basics', 'qa-unit', 'html-basics']  };
 const PRACTICE = [{ id: 'p1', t: 'Print the numbers 1 to 5, one per line.', exp: '1\n2\n3\n4\n5' }, { id: 'p2', t: 'Read a number from stdin and print its double.', stdin: '21', exp: '42' }, { id: 'p3', t: 'Print the reverse of "codeverse".', exp: 'esrevedoc' },
   { id: 'p4', t: 'Read two numbers (one per line) and print their sum.', stdin: '3\n4', exp: '7' }, { id: 'p5', t: 'Read a number and print its square.', stdin: '9', exp: '81' }, { id: 'p6', t: 'Print exactly: Hello, CodeVerse!', exp: 'Hello, CodeVerse!' },
   { id: 'p7', t: 'Read a word and print it in uppercase.', stdin: 'code', exp: 'CODE' }, { id: 'p8', t: 'Read n and print even or odd.', stdin: '8', exp: 'even' }, { id: 'p9', t: 'Read n and print the sum of 1 to n.', stdin: '10', exp: '55' },
@@ -1246,7 +1523,7 @@ const PRACTICE = [{ id: 'p1', t: 'Print the numbers 1 to 5, one per line.', exp:
 const PROJECTS = [['todo', 'Todo App', 'Build a todo list with add, delete, and saving in localStorage.'], ['weather', 'Weather Dashboard', 'Fetch a public weather API and show a 5-day forecast.'], ['quizapp', 'Quiz Game', 'Make a timed multiple-choice quiz with scoring.']];
 
 /* ---------- real code execution (Judge0) ---------- */
-const LANGS = { JavaScript: 63, Python: 71, Java: 62, C: 50, 'C++': 54, 'C#': 51, PHP: 68, SQL: 82, Kotlin: 78, Swift: 83, Go: 60, Rust: 73, Ruby: 72, Dart: 90, TypeScript: 74, R: 80, Lua: 64 };
+const LANGS = { JavaScript: 63, Python: 71, Java: 62, C: 50, 'C++': 54, 'C#': 51, PHP: 68, SQL: 82, Kotlin: 78, Swift: 83, Go: 60, Rust: 73, Ruby: 72, Dart: 90, TypeScript: 74, R: 80, Lua: 64, Bash: 46 };
 async function run(id, code, stdin = '') {
   const h = { 'Content-Type': 'application/json' }; let url;
   if (C.proxy) { url = C.proxy + '/run'; h.Authorization = 'Bearer ' + await user.getIdToken(); }
@@ -1341,7 +1618,7 @@ function dailyStreak(s) { const d = s.daily || {}; let n = 0, o = d[dayStr(0)] ?
 /* ---------- badges ---------- */
 ACH.push(['Daily Solver', 'Solve a daily challenge', s => Object.keys(s.daily || {}).length >= 1], ['Daily Streak', 'Solve the daily challenge 3 days in a row', s => dailyStreak(s) >= 3],
   ['Social', 'Follow a friend', s => (s.following || []).length >= 1],
-  ['Code Keeper', 'Save code in the playground', s => (s.snips || []).length >= 1], ['Week Warrior', '7-day streak', s => s.streak >= 7], ['XP 1000', 'Earn 1000 XP', s => s.xp >= 1000]);
+  ['Week Warrior', '7-day streak', s => s.streak >= 7], ['XP 1000', 'Earn 1000 XP', s => s.xp >= 1000]);
 function checkBadges() {
   const now = ACH.filter(a => a[2](S)).map(a => a[0]);
   if (!S.badges) { S.badges = now; return; }
@@ -1527,7 +1804,7 @@ V.login = () => {
     board: F('Leaderboard', tx(14, 26, '🏆 Leaderboard', '#F9FAFB', 14, 700) + [['1', 'Aisha', '980'], ['2', 'Marco', '910'], ['3', 'Lin', '875'], ['4', 'You', '240']].map((r, i) => box(12, 38 + i * 30, 296, 26, i === 3 ? '#2e1065' : '#111827') + tx(24, 56 + i * 30, r[0] + '.  ' + r[1], '#F9FAFB', 12) + tx(244, 56 + i * 30, r[2] + ' XP', '#06B6D4', 12, 700)).join(''))
   };
   const feat = (p, h, t) => `<div class="card">${PIC[p]}<h3>${h}</h3><p>${t}</p></div>`;
-  const langs = [...new Set(LESSONS.filter(l => l.lang !== 'Start Here').map(l => l.lang))].length;
+  const langs = [...new Set(LESSONS.filter(l => !['Start Here', 'Game Design', 'Cybersecurity', 'DevOps', 'AI and ML', 'Data Analysis', 'Software Testing'].includes(l.lang)).map(l => l.lang))].length;
   M.innerHTML = `<div style="text-align:right"><button class="btn alt" id="th2">🌓 Light / dark</button></div><div class="lp-hero"><h1 class="logo">&lt;/&gt; CodeVerse</h1><h2 style="margin:0 0 8px">Learn to code by doing, not just reading</h2><p>Short lessons, timed quizzes, a live code playground and an AI tutor that explains your mistakes. Pick a career path and level up one day at a time.</p><button class="btn" id="top-go">Get started free</button></div>
   <div class="lp-stats"><div><b>${LESSONS.length}</b>lessons</div><div><b>${langs}</b>languages taught</div><div><b>${Object.keys(LANGS).length}+</b>languages you can run</div><div><b>AI</b>tutor built in</div></div>
   <h2 style="text-align:center">What's inside</h2>
@@ -1536,10 +1813,10 @@ V.login = () => {
     ${feat('quiz', 'Lessons and timed quizzes', 'Read a short lesson, then answer a 10-question quiz against the clock to earn XP.')}
     ${feat('play', 'Live code playground', 'Write and run real code in the browser. HTML, CSS and JavaScript show a live preview.')}
     ${feat('ai', 'AI tutor', 'Stuck? Ask the tutor about your code and get a plain-English explanation.')}
-    ${feat('career', 'Career paths', 'Choose Web, Backend, Data, Mobile or Systems and follow lessons picked for that job.')}
+    ${feat('career', 'Career paths', 'Choose from 11 career paths, from Web and Backend to Game, Security, AI, Cloud, Data and Testing, and follow lessons picked for that job.')}
     ${feat('board', 'Leaderboard and portfolio', 'Compete with other learners for the top spot and keep a portfolio of your finished projects.')}
   </div>
-  <div class="card" style="margin-top:18px"><h3 style="margin-top:0">What you can do here</h3><ul class="lp-do"><li>Learn ${langs} languages from the basics, step by step</li><li>Run code in ${Object.keys(LANGS).length}+ languages without installing anything</li><li>Build a streak and earn XP and hearts as you practise</li><li>Set a practice timer to stay focused</li><li>Ask the AI tutor when you get stuck</li><li>Solve a new daily challenge and keep your daily streak going</li><li>Collect badges as you learn</li><li>Save your playground code and open it again later</li><li>Follow friends and see how they are doing</li><li>Switch between light and dark mode</li><li>Review what you learned with flashcards and look up new words in the glossary</li><li>Set a weekly goal and watch your progress ring fill up</li><li>Level up from Newbie to Pro, with streak freezes, confetti and sounds</li><li>Challenge friends to quiz duels and follow what they are doing</li><li>Practise with a code lab, interview questions, a SQL lab and a typing test</li><li>Ask the AI tutor why an answer is right</li><li>Use beginner mode for hints, and take a quiz that suggests where to start</li><li>Show off your progress on the leaderboard and in your portfolio</li></ul></div>
+  <div class="card" style="margin-top:18px"><h3 style="margin-top:0">What you can do here</h3><ul class="lp-do"><li>Learn ${langs} languages from the basics, step by step</li><li>Run code in ${Object.keys(LANGS).length}+ languages without installing anything</li><li>Build a streak and earn XP and hearts as you practise</li><li>Set a practice timer to stay focused</li><li>Ask the AI tutor when you get stuck</li><li>Solve a new daily challenge and keep your daily streak going</li><li>Collect badges as you learn</li><li>Download your playground code to your phone and open it again later</li><li>Follow friends and see how they are doing</li><li>Switch between light and dark mode</li><li>Review what you learned with flashcards and look up new words in the glossary</li><li>Set a weekly goal and watch your progress ring fill up</li><li>Level up from Newbie to Pro, with streak freezes, confetti and sounds</li><li>Challenge friends to quiz duels and follow what they are doing</li><li>Practise with a code lab, interview questions, a SQL lab and a typing test</li><li>Ask the AI tutor why an answer is right</li><li>Use beginner mode for hints, and take a quiz that suggests where to start</li><li>Show off your progress on the leaderboard and in your portfolio</li></ul></div>
   <div class="card" id="signin" style="max-width:420px;margin:18px auto;text-align:center"><h2 class="logo" style="margin-top:0">Ready to start?</h2><p>Sign in or register with Google. It takes a few seconds.</p>
   ${C.fb ? '<button class="btn" id="g">Continue with Google</button>' : '<p>First, add your Firebase config.</p><a href="#settings">Open Settings</a>'}<p id="e" style="color:#f87171"></p></div>`;
   $('#th2').onclick = toggleTheme; $('#top-go').onclick = () => $('#signin').scrollIntoView({ behavior: 'smooth' });
@@ -1701,7 +1978,7 @@ V.gallery = async () => {
 };
 V.placement = () => {
   const Qs = [['What does a variable do?', 'Draws a picture|Stores a value|Connects to the internet|Deletes files', 1], ['What does a loop do?', 'Names a file|Stops the computer|Repeats code|Saves a game', 2], ['Which one is used to build web pages?', 'HTML|Excel|Photoshop|Paint', 0], ['What is a function?', 'A kind of error|A computer part|A website|A named block of code you can reuse', 3], ['What does SQL work with?', 'Photos|Databases|Music|Fonts', 1], ['What does an if statement do?', 'Runs code only when something is true|Repeats code forever|Deletes code|Names a variable', 0]];
-  const PATHS = [['Websites', 'Web Developer'], ['Servers and the code behind apps', 'Backend Developer'], ['Data tools and databases', 'Data Engineer'], ['Phone apps', 'Mobile Developer'], ['Fast, low-level software', 'Systems Programmer']];
+  const PATHS = [['Websites', 'Web Developer'], ['Servers and the code behind apps', 'Backend Developer'], ['Data tools and databases', 'Data Engineer'], ['Phone apps', 'Mobile Developer'], ['Fast, low-level software', 'Systems Programmer'], ['Games', 'Game Developer'], ['Protecting systems from attacks', 'Cybersecurity Analyst'], ['AI and machine learning', 'AI and ML Engineer'], ['Cloud and automation', 'DevOps and Cloud Engineer'], ['Insights from data and charts', 'Data Analyst'], ['Finding bugs and testing software', 'QA Engineer']];
   let i = 0, score = 0;
   const step = () => {
     if (i < Qs.length) {
@@ -1734,7 +2011,7 @@ V.more = () => {
 V.playground = () => {
   const web = ['HTML', 'CSS', 'JavaScript (live preview)'], st = { Python: 'print("Hello")', JavaScript: 'console.log("Hello")', Java: 'public class Main{public static void main(String[] a){System.out.println("Hello");}}', C: '#include <stdio.h>\nint main(){printf("Hello");}', 'C++': '#include <iostream>\nint main(){std::cout<<"Hello";}', Go: 'package main\nimport "fmt"\nfunc main(){fmt.Println("Hello")}' };
   M.innerHTML = `<div class="row"><select id="lang">${[...web, ...Object.keys(LANGS)].map(l => `<option>${l}</option>`).join('')}</select><input id="tm" type="number" min="1" value="15" style="width:80px" title="Practice minutes"><button class="btn alt" id="tb">Start timer</button><span id="td"></span><button class="btn" id="run">▶ Run</button></div>
-  <div class="row" style="margin:8px 0"><input id="sn" placeholder="Name this code" style="width:140px"><button class="btn alt" id="sv">💾 Save</button><select id="ld" style="width:140px"></select><button class="btn alt" id="op">Open</button><button class="btn alt" id="dl">🗑</button></div>
+  <div class="row" style="margin:8px 0"><input id="sn" placeholder="File name" style="width:140px"><button class="btn alt" id="sv">⬇ Download</button><button class="btn alt" id="op">📂 Open file</button><input type="file" id="of" hidden></div>
   <div id="ed"></div><textarea id="stdin" rows="2" placeholder="stdin (optional)"></textarea><iframe id="pv" sandbox="allow-scripts" hidden></iframe><pre id="out">Output appears here.</pre>
   <div class="card"><b>🤖 AI Tutor</b><input id="q" placeholder="Ask about your code…"><button class="btn" id="ask">Ask</button> <button class="btn alt" id="rv">🔍 Review my code</button><p id="ans" style="white-space:pre-wrap"></p></div>`;
   let t; $('#tb').onclick = () => { clearInterval(t); let s = $('#tm').value * 60; t = setInterval(() => { $('#td').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (--s < 0) { clearInterval(t); $('#td').textContent = "⏰ Time's up!"; } }, 1000); };
@@ -1751,16 +2028,23 @@ V.playground = () => {
       if (w) { $('#pv').srcdoc = L.value === 'HTML' ? ed.getValue() : L.value === 'CSS' ? `<style>${ed.getValue()}</style><h1>Preview</h1><p>Styled text</p>` : `<script>${ed.getValue()}<\/script>`; $('#out').textContent = 'Live preview updated.'; return; }
       $('#out').textContent = 'Running…'; $('#run').disabled = true; $('#out').textContent = (await run(LANGS[L.value], ed.getValue(), $('#stdin').value)).out; $('#run').disabled = false;
     };
-    const SN = () => (S.snips = S.snips || []);
-    const fill = () => { $('#ld').innerHTML = SN().map(x => `<option>${esc(x.n)}</option>`).join('') || '<option value="">(nothing saved)</option>'; }; fill();
-    $('#sv').onclick = async () => {
-      const n = $('#sn').value.trim().slice(0, 30); if (!n) return alert('Type a name first.');
-      const i = SN().findIndex(x => x.n === n); if (i < 0 && SN().length >= 8) return alert('You can save up to 8 codes. Delete one first.');
-      const x = { n, lang: L.value, code: ed.getValue().slice(0, 8000) }; if (i < 0) SN().push(x); else SN()[i] = x;
-      await save(); fill(); $('#ld').value = n; $('#out').textContent = 'Saved "' + n + '".';
+    const EXT = { HTML: 'html', CSS: 'css', Python: 'py', Java: 'java', C: 'c', 'C++': 'cpp', 'C#': 'cs', PHP: 'php', SQL: 'sql', Kotlin: 'kt', Swift: 'swift', Go: 'go', Rust: 'rs', Ruby: 'rb', Dart: 'dart', TypeScript: 'ts', R: 'r', Lua: 'lua', Bash: 'sh' };
+    const extOf = v => v.startsWith('JavaScript') ? 'js' : (EXT[v] || 'txt');
+    $('#sv').onclick = () => {
+      const base = ($('#sn').value.trim() || 'code').replace(/[^\w\-. ]+/g, '').replace(/\s+/g, '-').slice(0, 40) || 'code';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ed.getValue()], { type: 'text/plain' })); a.download = base + '.' + extOf(L.value);
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      $('#out').textContent = 'Downloaded ' + a.download + ' to your phone (check your Downloads folder).';
     };
-    $('#op').onclick = () => { const x = SN().find(y => y.n === $('#ld').value); if (!x) return; L.value = x.lang; if (!phone) monaco.editor.setModelLanguage(ed.getModel(), mode()); ed.setValue(x.code); $('#sn').value = x.n; };
-    $('#dl').onclick = async () => { const n = $('#ld').value; if (!n || !confirm('Delete "' + n + '"?')) return; S.snips = SN().filter(x => x.n !== n); await save(); fill(); };
+    $('#op').onclick = () => $('#of').click();
+    $('#of').onchange = async () => {
+      const f = $('#of').files[0]; $('#of').value = ''; if (!f) return;
+      if (f.size > 200000) return $('#out').textContent = 'That file is too large (200 KB maximum).';
+      const text = await f.text(), ext = (f.name.split('.').pop() || '').toLowerCase(), opt = [...L.options].find(o => extOf(o.value) === ext);
+      if (opt) { L.value = opt.value; if (!phone) monaco.editor.setModelLanguage(ed.getModel(), mode()); }
+      ed.setValue(text); $('#sn').value = f.name.replace(/\.[^.]+$/, '');
+      $('#out').textContent = 'Opened ' + f.name + (opt ? '' : ' (language not recognised, pick it from the list)') + '.';
+    };
     $('#rv').onclick = async () => {
       $('#ans').textContent = 'Reviewing your code…';
       $('#ans').textContent = await askAI('You are CodeVerse AI Tutor. Review this ' + L.value + ' code for a learner. Give: 1) what it does, 2) any bugs, 3) two ways to improve it. Be concise and friendly. Plain text only.\n\nCode:\n' + ed.getValue().slice(0, 6000));
@@ -1801,7 +2085,7 @@ V.settings = () => {
     C.j0url = $('#u').value.trim().replace(/\/$/, ''); C.j0key = $('#k').value.trim(); C.ak = $('#a').value.trim(); C.prov = $('#pv2').value; C.gk = $('#gk').value.trim(); C.gm = $('#gm').value.trim(); saveC(); location.hash = 'dashboard'; location.reload(); };
 };
 V.career = () => {
-  const INFO = { 'Web Developer': 'Build websites and web apps', 'Backend Developer': 'Servers, databases and APIs', 'Data Engineer': 'Move and shape data', 'Mobile Developer': 'Apps for phones', 'Systems Programmer': 'Fast, low-level software' };
+  const INFO = { 'Web Developer': 'Build websites and web apps', 'Backend Developer': 'Servers, databases and APIs', 'Data Engineer': 'Move and shape data', 'Mobile Developer': 'Apps for phones', 'Systems Programmer': 'Fast, low-level software', 'Game Developer': 'Games, characters and worlds', 'Cybersecurity Analyst': 'Protect systems and data', 'AI and ML Engineer': 'Teach computers to learn', 'DevOps and Cloud Engineer': 'Ship and run software', 'Data Analyst': 'Find answers in data', 'QA Engineer': 'Find bugs before users do' };
   const draw = () => {
     const ids = CAREERS[S.career] || [], dn = ids.filter(x => S.done[x]).length, nx = ids.find(y => !S.done[y]);
     M.innerHTML = '<h2>Choose your career path</h2><div class="grid">' + Object.keys(CAREERS).map(c => `<div class="card pick ${c === S.career ? 'on' : ''}" data-c="${c}"><b>${c}</b><p style="color:#9CA3AF;margin:6px 0">${INFO[c]}</p>${[...new Set(CAREERS[c].map(x => LESSONS.find(l => l.id === x).lang))].map(g => `<span class="tag">${g}</span> `).join('')}</div>`).join('') + '</div>' +
